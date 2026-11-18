@@ -39,15 +39,15 @@
 	let unlinkOpen = $state(false);
 	let linking = $state(false);
 	let message = $state('');
-	let enabledHidden = $state<HTMLInputElement>();
 	let splatnetEnabledHidden = $state<HTMLInputElement>();
-	let showWhenInactiveHidden = $state<HTMLInputElement>();
-	let showEShopButtonHidden = $state<HTMLInputElement>();
-	let showFriendCodeButtonHidden = $state<HTMLInputElement>();
+	let showPlaytimeHidden = $state<HTMLInputElement>();
 
 	const presence = $derived(presenceSession?.presence);
 	const presenceState = $derived<string | undefined>(presence?.state);
 	const botName = $derived(visibleSystemBotInfo?.name ?? m.settings_discord_system_user_fallback());
+	const presenceEnabled = $derived(
+		presenceSession?.presenceMode === 'in_game' || presenceSession?.presenceMode === 'always'
+	);
 
 	const syncForm: SubmitFunction =
 		() =>
@@ -119,6 +119,26 @@
 
 	const activityPlatforms = Object.values(ActivityPlatform);
 
+	const presenceModeOptions = [
+		{ value: 'disabled', label: m.settings_discord_presence_mode_disabled() },
+		{ value: 'in_game', label: m.settings_discord_presence_mode_in_game() },
+		{ value: 'always', label: m.settings_discord_presence_mode_always() }
+	] as const;
+
+	const eShopButtonOptions = [
+		{ value: 'disabled', label: m.settings_discord_eshop_option_disabled() },
+		{ value: 'game_icon', label: m.settings_discord_eshop_option_game_icon() },
+		{ value: 'btn', label: m.settings_discord_eshop_option_btn() },
+		{ value: 'both', label: m.settings_discord_eshop_option_both() }
+	] as const;
+
+	const friendButtonOptions = [
+		{ value: 'disabled', label: m.settings_discord_friend_option_disabled() },
+		{ value: 'user_icon', label: m.settings_discord_friend_option_user_icon() },
+		{ value: 'btn', label: m.settings_discord_friend_option_btn() },
+		{ value: 'both', label: m.settings_discord_friend_option_both() }
+	] as const;
+
 	function scrollToPrivacy() {
 		document.getElementById('privacy-controls')?.scrollIntoView({ behavior: 'smooth' });
 	}
@@ -181,14 +201,7 @@
 			<div class="border-t border-base-300"></div>
 
 			<form method="POST" action="?/setSync" use:enhance={syncForm}>
-				<input
-					type="hidden"
-					name="enabled"
-					value={presenceSession?.enabled ? 'true' : 'false'}
-					bind:this={enabledHidden}
-				/>
-
-				<label class="flex items-center gap-4 p-5">
+				<label class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
 					<span class="min-w-0 flex-1">
 						<span class="block font-semibold">{m.settings_discord_rpc_heading()}</span>
 						<span class="mt-0.5 block text-sm opacity-65">
@@ -196,18 +209,19 @@
 						</span>
 					</span>
 
-					<input
-						type="checkbox"
-						class="toggle toggle-primary"
-						checked={presenceSession?.enabled ?? false}
-						onchange={(event) => {
-							setHiddenFlag(enabledHidden, event.currentTarget.checked);
-							event.currentTarget.form?.requestSubmit();
-						}}
-					/>
+					<select
+						class="select w-full sm:w-48"
+						name="presenceMode"
+						value={presenceSession?.presenceMode ?? 'in_game'}
+						onchange={(event) => event.currentTarget.form?.requestSubmit()}
+					>
+						{#each presenceModeOptions as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
 				</label>
 
-				{#if presenceSession?.enabled && userPermissions?.permissions.presence === 'FAVORITE_FRIENDS'}
+				{#if presenceEnabled && userPermissions?.coral.permissions.presence === 'FAVORITE_FRIENDS'}
 					<div class="px-5 pb-5">
 						<div class="alert items-center alert-warning" role="alert">
 							<TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
@@ -231,7 +245,7 @@
 							</a>
 						</div>
 					</div>
-				{:else if presenceSession?.enabled && userPermissions?.permissions.presence === 'SELF'}
+				{:else if presenceEnabled && userPermissions?.coral.permissions.presence === 'SELF'}
 					<div class="px-5 pb-5">
 						<div class="alert items-center alert-error" role="alert">
 							<CircleX class="size-5 shrink-0" aria-hidden="true" />
@@ -312,25 +326,25 @@
 			<form method="POST" action="?/setSync" use:enhance={syncForm}>
 				<input
 					type="hidden"
-					name="showWhenInactive"
-					value={presenceSession?.showWhenInactive ? 'true' : 'false'}
-					bind:this={showWhenInactiveHidden}
+					name="showPlaytime"
+					value={presenceSession?.showPlaytime ? 'true' : 'false'}
+					bind:this={showPlaytimeHidden}
 				/>
 
 				<div class="flex items-center gap-4 p-5">
 					<span class="min-w-0 flex-1">
-						<span class="block font-semibold">{m.settings_discord_inactive_heading()}</span>
+						<span class="block font-semibold">{m.settings_discord_playtime_heading()}</span>
 						<span class="mt-0.5 block text-sm opacity-65">
-							{m.settings_discord_inactive_subheading()}
+							{m.settings_discord_playtime_subheading()}
 						</span>
 					</span>
 
 					<input
 						type="checkbox"
 						class="toggle toggle-primary"
-						checked={presenceSession?.showWhenInactive ?? false}
+						checked={presenceSession?.showPlaytime ?? true}
 						onchange={(event) => {
-							setHiddenFlag(showWhenInactiveHidden, event.currentTarget.checked);
+							setHiddenFlag(showPlaytimeHidden, event.currentTarget.checked);
 							event.currentTarget.form?.requestSubmit();
 						}}
 					/>
@@ -340,14 +354,7 @@
 			<div class="border-t border-base-300"></div>
 
 			<form method="POST" action="?/setSync" use:enhance={syncForm}>
-				<input
-					type="hidden"
-					name="showEShopButton"
-					value={presenceSession?.showEShopButton ? 'true' : 'false'}
-					bind:this={showEShopButtonHidden}
-				/>
-
-				<div class="flex items-center gap-4 p-5">
+				<label class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
 					<span class="min-w-0 flex-1">
 						<span class="block font-semibold">{m.settings_discord_eshop_heading()}</span>
 						<span class="mt-0.5 block text-sm opacity-65">
@@ -355,29 +362,23 @@
 						</span>
 					</span>
 
-					<input
-						type="checkbox"
-						class="toggle toggle-primary"
-						checked={presenceSession?.showEShopButton ?? true}
-						onchange={(event) => {
-							setHiddenFlag(showEShopButtonHidden, event.currentTarget.checked);
-							event.currentTarget.form?.requestSubmit();
-						}}
-					/>
-				</div>
+					<select
+						class="select w-full sm:w-48"
+						name="eShopButton"
+						value={presenceSession?.eShopButton ?? 'both'}
+						onchange={(event) => event.currentTarget.form?.requestSubmit()}
+					>
+						{#each eShopButtonOptions as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
 			</form>
 
 			<div class="border-t border-base-300"></div>
 
 			<form method="POST" action="?/setSync" use:enhance={syncForm}>
-				<input
-					type="hidden"
-					name="showFriendCodeButton"
-					value={presenceSession?.showFriendCodeButton ? 'true' : 'false'}
-					bind:this={showFriendCodeButtonHidden}
-				/>
-
-				<div class="flex items-center gap-4 p-5">
+				<label class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
 					<span class="min-w-0 flex-1">
 						<span class="block font-semibold">{m.settings_discord_friendcode_heading()}</span>
 						<span class="mt-0.5 block text-sm opacity-65">
@@ -385,21 +386,22 @@
 						</span>
 					</span>
 
-					<input
-						type="checkbox"
-						class="toggle toggle-primary"
-						checked={presenceSession?.showFriendCodeButton ?? false}
-						onchange={(event) => {
-							setHiddenFlag(showFriendCodeButtonHidden, event.currentTarget.checked);
-							event.currentTarget.form?.requestSubmit();
-						}}
-					/>
-				</div>
+					<select
+						class="select w-full sm:w-48"
+						name="friendButton"
+						value={presenceSession?.friendButton ?? 'both'}
+						onchange={(event) => event.currentTarget.form?.requestSubmit()}
+					>
+						{#each friendButtonOptions as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
 			</form>
 
 			<div class="border-t border-base-300"></div>
 
-			{#if !presenceSession?.enabled}
+			{#if !presenceEnabled}
 				<div></div>
 			{:else if presence == null}
 				<div class="p-5">

@@ -23,9 +23,6 @@ import { ReefError } from '$lib/types/errors';
 const FRIEND_LIMIT = 300;
 export const MAX_ACCOUNTS_PER_SYSTEM_BOT = FRIEND_LIMIT;
 
-const RECEIVER_FRIEND_LIMIT_EXCEEDED = 9462;
-const NSA_NOT_LINKED = CoralStatus.NSA_NOT_LINKED;
-
 const PERMISSIONS_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export type BotFriendshipStatus =
@@ -45,10 +42,6 @@ export function systemBotHasRoom(bot: SystemBotCapacity): boolean {
 	const used = bot.friendCount ?? bot.assignedAccounts;
 
 	return used < MAX_ACCOUNTS_PER_SYSTEM_BOT;
-}
-
-function isNsaNotLinkedError(error: unknown): boolean {
-	return error instanceof CoralErrorResponse && error.status === NSA_NOT_LINKED;
 }
 
 function getSubFromSessionToken(sessionToken: string): string {
@@ -250,9 +243,22 @@ export async function ensureBotFriendship(account: NintendoAccount): Promise<Bot
 				}
 
 				const botCoral = await getSystemBotCoralApi(systemBot.id);
-				await botCoral.sendFriendRequest(userLookUp.nsaId);
+				try {
+					await botCoral.sendFriendRequest(userLookUp.nsaId);
+				} catch (error) {
+					if (
+						!(error instanceof CoralErrorResponse) ||
+						error.status !== CoralStatus.ALREADY_FRIEND
+					) {
+						throw error;
+					}
 
-				accepted = await acceptBotRequestWithRetry(userCoral, systemBot.nsaId);
+					accepted = true;
+				}
+
+				if (!accepted) {
+					accepted = await acceptBotRequestWithRetry(userCoral, systemBot.nsaId);
+				}
 
 				if (!accepted) {
 					console.error(`Friend request from system bot ${systemBot.naId} not found after sending`);
@@ -298,7 +304,10 @@ export async function ensureBotFriendship(account: NintendoAccount): Promise<Bot
 
 			return 'complete';
 		} catch (error) {
-			if (error instanceof CoralErrorResponse && error.status === RECEIVER_FRIEND_LIMIT_EXCEEDED) {
+			if (
+				error instanceof CoralErrorResponse &&
+				error.status === CoralStatus.RECEIVER_FRIEND_LIMIT_EXCEEDED
+			) {
 				sawFullBot = true;
 				console.warn(`System bot ${systemBot.naId} is full, trying another`);
 				continue;
@@ -396,7 +405,13 @@ async function acceptBotRequestIfPresent(userCoral: CoralApi, botNsaId: string):
 
 	if (!botRequest) return false;
 
-	await userCoral.acceptFriendRequest(botRequest.id);
+	try {
+		await userCoral.acceptFriendRequest(botRequest.id);
+	} catch (error) {
+		if (!(error instanceof CoralErrorResponse) || error.status !== CoralStatus.ALREADY_FRIEND) {
+			throw error;
+		}
+	}
 	return true;
 }
 
@@ -621,7 +636,8 @@ export async function loginWithSessionToken(sessionToken: string, code: string) 
 	try {
 		await getCoralApi(account);
 	} catch (error) {
-		if (!isNsaNotLinkedError(error)) throw error;
+		if (!(error instanceof CoralErrorResponse && error.status === CoralStatus.NSA_NOT_LINKED))
+			throw error;
 
 		if (createdAccount) {
 			await db.delete(nintendoAccount).where(eq(nintendoAccount.id, account.id));

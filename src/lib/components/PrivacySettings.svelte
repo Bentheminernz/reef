@@ -15,16 +15,25 @@
 	let presence = $state<PresencePermissions | undefined>(undefined);
 	let playLog = $state<PlayLogPermissions | undefined>(undefined);
 	let friendRequests = $state<boolean | undefined>(undefined);
+	let allowDiscordUsernameSearching = $state<boolean | undefined>(undefined);
 
 	let saving = $state(false);
 	let message = $state('');
 	let error = $state<ReefError>();
 
+	type PermissionsResponse = {
+		userPermissions?: {
+			coral?: UserPermissionsSummary['coral'] | null;
+			reef: UserPermissionsSummary['reef'];
+		} | null;
+	};
+
 	$effect(() => {
 		if (userPermissions == null) return;
-		presence = userPermissions.permissions.presence;
-		playLog = userPermissions.permissions.playLog;
-		friendRequests = userPermissions.permissions.friendRequestReception;
+		presence = userPermissions.coral.permissions.presence;
+		playLog = userPermissions.coral.permissions.playLog;
+		friendRequests = userPermissions.coral.permissions.friendRequestReception;
+		allowDiscordUsernameSearching = userPermissions.reef.allowDiscordUsernameSearching;
 	});
 
 	const presenceOptions = [
@@ -41,7 +50,7 @@
 	];
 
 	async function save(
-		type: 'presence' | 'play-log' | 'friend-request',
+		type: 'presence' | 'play-log' | 'friend-request' | 'discord-username-search',
 		value: unknown,
 		rollback: () => void
 	) {
@@ -52,7 +61,12 @@
 		error = undefined;
 
 		try {
-			const response = await fetch('/api/nso/changePermissions', {
+			const endpoint =
+				type === 'discord-username-search'
+					? '/api/privacy/changePermissions'
+					: '/api/nso/changePermissions';
+
+			const response = await fetch(endpoint, {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ type, value })
@@ -62,14 +76,18 @@
 				throw await ReefError.fromResponse(response);
 			}
 
-			const data = (await response.json().catch(() => ({}))) as {
-				userPermissions?: UserPermissionsSummary;
-			};
+			const data = (await response.json().catch(() => ({}))) as PermissionsResponse;
 
 			if (data.userPermissions) {
-				presence = data.userPermissions.permissions.presence;
-				playLog = data.userPermissions.permissions.playLog;
-				friendRequests = data.userPermissions.permissions.friendRequestReception;
+				const coral = data.userPermissions.coral;
+
+				if (coral) {
+					presence = coral.permissions.presence;
+					playLog = coral.permissions.playLog;
+					friendRequests = coral.permissions.friendRequestReception;
+				}
+
+				allowDiscordUsernameSearching = data.userPermissions.reef.allowDiscordUsernameSearching;
 			}
 
 			message = m.settings_privacy_saved();
@@ -191,6 +209,33 @@
 						friendRequests = next;
 						void save('friend-request', next, () => {
 							friendRequests = previous;
+						});
+					}}
+				/>
+			</div>
+
+			<div class="border-t border-base-300"></div>
+
+			<div class="flex items-center gap-4 p-5">
+				<span class="min-w-0 flex-1">
+					<span class="block font-semibold">{m.settings_privacy_discord_search_heading()}</span>
+					<span class="mt-0.5 block text-sm opacity-65">
+						{m.settings_privacy_discord_search_subheading()}
+					</span>
+				</span>
+
+				<input
+					type="checkbox"
+					class="toggle toggle-primary"
+					checked={allowDiscordUsernameSearching ?? true}
+					disabled={saving}
+					onchange={(event) => {
+						const next = event.currentTarget.checked;
+						const previous = allowDiscordUsernameSearching;
+
+						allowDiscordUsernameSearching = next;
+						void save('discord-username-search', next, () => {
+							allowDiscordUsernameSearching = previous;
 						});
 					}}
 				/>

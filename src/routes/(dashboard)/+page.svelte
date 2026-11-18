@@ -8,7 +8,9 @@
 	import GWSSkeleton from '$lib/components/Skeletons/GWSSkeleton.svelte';
 	import MediaSkeleton from '$lib/components/Skeletons/MediaSkeleton.svelte';
 	import { fade } from 'svelte/transition';
+	import type { NotificationOperation } from '$lib/types/notifications';
 	import type { PageProps } from './$types';
+	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 
 	let { data }: PageProps = $props();
@@ -28,6 +30,33 @@
 		mediaModalOpen = true;
 	}
 </script>
+
+{#await data.notifications then notifications}
+	{@const featured = notifications.find(
+		(n): n is NotificationOperation => n.type === 'OPERATION' && n.operation.isFeatured === true
+	)}
+
+	{#if featured}
+		{#if featured.operation.featuredImageUri?.medium}
+			<a href={resolve(`/notifications?pop=${featured.id}`)}>
+				<picture>
+					<source
+						media="(min-width: 1024px)"
+						srcset={featured.operation.featuredImageUri.xlarge}
+					/>
+					<source media="(min-width: 768px)" srcset={featured.operation.featuredImageUri.large} />
+					<img
+						src={featured.operation.featuredImageUri.medium}
+						class="rounded-xl mb-4"
+						alt={featured.title}
+					/>
+				</picture>
+			</a>
+		{/if}
+	{/if}
+{:catch error}
+	<p>{error}</p>
+{/await}
 
 <h1 class="text-xl font-bold">{m.home_header_friends()}</h1>
 <div class="grid">
