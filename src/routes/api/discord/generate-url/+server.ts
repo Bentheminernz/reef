@@ -1,18 +1,16 @@
 import { dev } from '$app/environment';
 import { hasSystemBotCapacity } from '$lib/server/utils/NintendoAuth.js';
 import { generateDiscordAuthURL } from '$lib/server/utils/DiscordAuth.js';
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
+import { httpError } from '$lib/types/errors.js';
 
 export async function GET({ cookies, locals }) {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required.');
+		throw httpError('authentication_required');
 	}
 
 	if (!(await hasSystemBotCapacity(locals.nintendoAccount))) {
-		throw error(
-			503,
-			'All of our system users are full right now, so Discord linking is unavailable. Please try again later.'
-		);
+		throw httpError('discord_error_no_capacity');
 	}
 
 	const { state, authoriseURL } = generateDiscordAuthURL();

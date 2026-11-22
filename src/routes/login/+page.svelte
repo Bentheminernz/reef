@@ -33,7 +33,7 @@
 			const optionsResponse = await fetch('/api/passkeys/authentication/options', {
 				method: 'POST'
 			});
-			if (!optionsResponse.ok) throw new ReefError('passkey_start_failed');
+			if (!optionsResponse.ok) throw await ReefError.fromResponse(optionsResponse);
 
 			const optionsJSON = await optionsResponse.json();
 			const response = await startAuthentication({ optionsJSON });
@@ -43,13 +43,13 @@
 				body: JSON.stringify(response)
 			});
 
-			if (!verificationResponse.ok) throw new ReefError('passkey_failed');
+			if (!verificationResponse.ok) throw await ReefError.fromResponse(verificationResponse);
 			await goto(resolve('/'));
 		} catch (error) {
-			if (error instanceof ReefError && error.code === 'passkey_start_failed') {
-				passkeyMessage = m.login_error_passkey_start_failed();
-			} else if (error instanceof Error && error.name === 'NotAllowedError') {
+			if (error instanceof Error && error.name === 'NotAllowedError') {
 				passkeyMessage = m.login_error_passkey_cancelled();
+			} else if (error instanceof ReefError) {
+				passkeyMessage = errorMessage(error);
 			} else {
 				passkeyMessage = m.login_error_passkey_failed();
 			}
@@ -107,7 +107,9 @@
 	{#if data.declined}
 		<div class="alert alert-warning" role="alert">
 			<span>
-				{m.login_privacy_policy_declined_before()} <a class="link" href={resolve('/privacy')}>{m.common_privacy_policy()}</a> {m.login_privacy_policy_declined_after()}
+				{m.login_privacy_policy_declined_before()}
+				<a class="link" href={resolve('/privacy')}>{m.common_privacy_policy()}</a>
+				{m.login_privacy_policy_declined_after()}
 			</span>
 		</div>
 	{/if}

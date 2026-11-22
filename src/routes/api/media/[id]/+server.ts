@@ -1,10 +1,10 @@
-import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getCoralApi, getCoralMedia } from '$lib/server/coral';
+import { httpError } from '$lib/types/errors';
 
 export const GET: RequestHandler = async ({ fetch, locals, params }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -12,13 +12,13 @@ export const GET: RequestHandler = async ({ fetch, locals, params }) => {
 	const item = media.media.find((candidate) => candidate.id === params.id);
 
 	if (!item) {
-		throw error(404, 'Media item not found');
+		throw httpError('media_not_found');
 	}
 
 	const upstream = await fetch(item.contentUri);
 
 	if (!upstream.ok) {
-		throw error(502, 'Unable to download media');
+		throw httpError('znca_error');
 	}
 
 	const extension = item.type === 'video' ? 'mp4' : 'jpg';

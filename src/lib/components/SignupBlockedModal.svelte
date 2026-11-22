@@ -4,6 +4,7 @@
 	import type { Friend_4 } from 'nxapi/coral';
 	import { timeAgo } from '$lib/utils/timeAgo';
 	import type { SignupBlockedReason } from '$lib/types/signup';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let { reason = null, linked = false }: { reason?: SignupBlockedReason | null; linked?: boolean } =
 		$props();
@@ -31,13 +32,13 @@
 			const response = await fetch('/api/friends');
 
 			if (!response.ok) {
-				throw new Error(await errorMessage(response, 'Could not load your friends'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			const data = (await response.json()) as { friends: Friend_4[] };
 			friends = data.friends;
 		} catch (error) {
-			loadError = error instanceof Error ? error.message : 'Could not load your friends';
+			loadError = errorMessage(error);
 		} finally {
 			loading = false;
 		}
@@ -53,12 +54,15 @@
 			const response = await fetch(`/api/friends/${friend.nsaId}`, { method: 'DELETE' });
 
 			if (!response.ok) {
-				throw new Error(await errorMessage(response, 'Could not unfriend that user'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			friends = friends?.filter((entry) => entry.nsaId !== friend.nsaId) ?? null;
 		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Could not unfriend that user';
+			actionError =
+				error instanceof Error && !(error instanceof ReefError)
+					? error.message
+					: errorMessage(error);
 		} finally {
 			unfriending = null;
 		}
@@ -75,7 +79,7 @@
 				const linkResponse = await fetch('/api/discord/generate-url');
 
 				if (!linkResponse.ok) {
-					throw new Error(await errorMessage(linkResponse, 'Could not start Discord linking.'));
+					throw await ReefError.fromResponse(linkResponse);
 				}
 
 				const { authoriseURL } = (await linkResponse.json()) as { authoriseURL?: string };
@@ -106,7 +110,9 @@
 			await invalidateAll();
 		} catch (error) {
 			actionError =
-				error instanceof Error ? error.message : 'Could not complete sign-up right now.';
+				error instanceof Error && !(error instanceof ReefError)
+					? error.message
+					: errorMessage(error);
 		} finally {
 			retrying = false;
 		}
@@ -126,18 +132,15 @@
 			});
 
 			if (!response.ok) {
-				throw new Error(
-					await errorMessage(
-						response,
-						'Could not enable friend requests. You can also enable them on your Switch and try again.'
-					)
-				);
+				throw await ReefError.fromResponse(response);
 			}
 
 			await continueSignup();
 		} catch (error) {
 			actionError =
-				error instanceof Error ? error.message : 'Could not enable friend requests right now.';
+				error instanceof Error && !(error instanceof ReefError)
+					? error.message
+					: errorMessage(error);
 		} finally {
 			enabling = false;
 		}
@@ -153,11 +156,6 @@
 			return `Online · ${presence.game.name}`;
 		}
 		return 'Online';
-	}
-
-	async function errorMessage(response: Response, fallback: string) {
-		const body = (await response.json().catch(() => null)) as { message?: string } | null;
-		return body?.message ?? fallback;
 	}
 </script>
 

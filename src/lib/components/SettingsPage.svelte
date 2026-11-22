@@ -57,9 +57,8 @@
 </script>
 
 <div class="w-full py-8 sm:py-10">
-	<header class="border-b border-base-300 pb-8">
+	<header class="border-b border-base-300/40 pb-2">
 		<h1 class="mt-1 text-3xl font-bold sm:text-4xl">{m.settings_page_title()}</h1>
-		<p class="mt-3 max-w-2xl opacity-70">{m.settings_page_subtitle()}</p>
 	</header>
 
 	<div class="mt-8 space-y-8">
@@ -100,7 +99,8 @@
 				>Bluesky</a
 			>.
 			<br /><br />
-			And Ellie (alongside other nxapi contributors) for nxapi and nxapi-auth! Without her hard work none of this would be possible
+			And Ellie (alongside other nxapi contributors) for nxapi and nxapi-auth! Without her hard work none
+			of this would be possible
 			<br /><br />
 			And of course, thanks to my
 			<a href="https://github.com/sponsors/bentheminernz" target="_blank" class="link"

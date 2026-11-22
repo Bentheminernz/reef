@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FriendCodeUser } from 'nxapi/coral';
 	import formatFriendCode from '$lib/utils/formatFriendCode';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
 		open = $bindable(false)
@@ -138,7 +139,7 @@
 			});
 
 			if (!response.ok) {
-				throw new Error(await errorMessage(response, 'Could not look up that user'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			const data = (await response.json()) as {
@@ -155,7 +156,7 @@
 			if (controller.signal.aborted) return;
 
 			lookupState = 'error';
-			lookupError = error instanceof Error ? error.message : 'Could not look up that user';
+			lookupError = errorMessage(error);
 		}
 	}
 
@@ -169,19 +170,14 @@
 			const response = await fetch(`/api/friends/${lookupUser.nsaId}/request`, { method: 'POST' });
 
 			if (!response.ok) {
-				throw new Error(await errorMessage(response, 'Could not send the friend request'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			sendState = 'sent';
 		} catch (error) {
 			sendState = 'error';
-			sendError = error instanceof Error ? error.message : 'Could not send the friend request';
+			sendError = errorMessage(error);
 		}
-	}
-
-	async function errorMessage(response: Response, fallback: string) {
-		const body = (await response.json().catch(() => null)) as { message?: string } | null;
-		return body?.message ?? fallback;
 	}
 
 	function onFriendCodeInput(event: Event & { currentTarget: HTMLInputElement }) {

@@ -423,7 +423,7 @@
 	</div>
 </header>
 
-<div class="relative min-h-[calc(100dvh-5rem)] overflow-hidden mt-4">
+<div class="relative mt-4 min-h-[calc(100dvh-5rem)] overflow-hidden">
 	<div class="dashboard-content pb-32 sm:pb-40 lg:pb-48" class:tab-changing={changingTab}>
 		{@render children?.()}
 	</div>

@@ -1,7 +1,7 @@
 import { decodeJwt } from 'jose';
 import { and, eq } from 'drizzle-orm';
 import CoralApi, {
-    Coral,
+	Coral,
 	type Announcements_4,
 	type CoralAuthData,
 	type Friends_4,

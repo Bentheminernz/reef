@@ -16,7 +16,7 @@
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { ReefError } from '$lib/types/errors';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
 		discordLink,
@@ -92,18 +92,18 @@
 			const response = await fetch('/api/discord/generate-url');
 
 			if (!response.ok) {
-				throw new ReefError('discord_error_generic')
+				throw await ReefError.fromResponse(response);
 			}
 
 			const { authoriseURL } = await response.json();
 
 			if (typeof authoriseURL !== 'string') {
-				throw new ReefError('discord_error_generic')
+				throw new ReefError('discord_error_generic');
 			}
 
 			window.location.href = authoriseURL;
 		} catch (error) {
-			message = error instanceof Error ? error.message : m.common_error_discord_generic();
+			message = errorMessage(error);
 			linking = false;
 		}
 	}
@@ -250,7 +250,10 @@
 						<div class="alert items-center alert-error" role="alert">
 							<CircleX class="size-5 shrink-0" aria-hidden="true" />
 							<span>
-								<ParaglideMessage message={m.settings_discord_rpc_self_warning} inputs={{ botName }}>
+								<ParaglideMessage
+									message={m.settings_discord_rpc_self_warning}
+									inputs={{ botName }}
+								>
 									{#snippet strong({ children })}
 										<strong>{@render children?.()}</strong>
 									{/snippet}
@@ -406,7 +409,9 @@
 			{:else if presence == null}
 				<div class="p-5">
 					<p class="font-semibold">{m.settings_discord_presence_waiting_heading()}</p>
-					<p class="mt-0.5 text-sm opacity-65">{m.settings_discord_presence_waiting_subheading()}</p>
+					<p class="mt-0.5 text-sm opacity-65">
+						{m.settings_discord_presence_waiting_subheading()}
+					</p>
 				</div>
 			{:else if presenceState === 'OFFLINE'}
 				<div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
@@ -455,10 +460,14 @@
 
 					<div class="min-w-0 flex-1">
 						<p class="font-semibold">{m.settings_discord_presence_online_heading()}</p>
-						<p class="mt-0.5 text-sm opacity-65">{m.settings_discord_presence_online_subheading()}</p>
+						<p class="mt-0.5 text-sm opacity-65">
+							{m.settings_discord_presence_online_subheading()}
+						</p>
 					</div>
 
-					<span class="badge badge-soft badge-success">{m.settings_discord_presence_online_badge()}</span>
+					<span class="badge badge-soft badge-success"
+						>{m.settings_discord_presence_online_badge()}</span
+					>
 				</div>
 			{/if}
 		{:else}

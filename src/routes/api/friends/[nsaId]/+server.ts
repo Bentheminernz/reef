@@ -24,17 +24,17 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 };
 
 export const DELETE: RequestHandler = async ({ locals, params }) => {
-    if (!locals.nintendoAccount) throw httpError('authentication_required');
+	if (!locals.nintendoAccount) throw httpError('authentication_required');
 	if (!NSA_ID.test(params.nsaId)) throw httpError('invalid_request');
 
 	try {
-	    const coral = await getCoralApi(locals.nintendoAccount);
-        await coral.deleteFriend(params.nsaId);
-        invalidateCoralFriends(locals.nintendoAccount.id);
+		const coral = await getCoralApi(locals.nintendoAccount);
+		await coral.deleteFriend(params.nsaId);
+		invalidateCoralFriends(locals.nintendoAccount.id);
 
-        return new Response(null, { status: 204 });
-    } catch (err) {
-        console.error('Unfriending failed', err);
-        throw httpError('znca_error')
+		return new Response(null, { status: 204 });
+	} catch (err) {
+		console.error('Unfriending failed', err);
+		throw httpError('znca_error');
 	}
 };

@@ -27,7 +27,9 @@
 			<p class="text-sm font-medium">{m.settings_data_recent_header()}</p>
 
 			<div class="flex items-center gap-2">
-				<span class="text-sm opacity-60">{m.settings_data_recent_total({length: dataAccessLogs.length})}</span>
+				<span class="text-sm opacity-60"
+					>{m.settings_data_recent_total({ length: dataAccessLogs.length })}</span
+				>
 			</div>
 		</div>
 

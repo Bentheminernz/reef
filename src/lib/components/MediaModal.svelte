@@ -2,6 +2,7 @@
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Media } from 'nxapi/coral';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
 		item,
@@ -43,24 +44,16 @@
 			});
 
 			if (!response.ok) {
-				throw new Error(await responseMessage(response, 'Could not delete media'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			open = false;
 			await invalidate('app:media');
 		} catch (error) {
-			deleteError = error instanceof Error ? error.message : 'Could not delete media';
+			deleteError = errorMessage(error);
 		} finally {
 			deletePending = false;
 		}
-	}
-
-	async function responseMessage(response: Response, fallback: string) {
-		const body = (await response.json().catch(() => null)) as {
-			message?: string;
-			data?: string;
-		} | null;
-		return body?.message ?? body?.data ?? fallback;
 	}
 
 	function formatDateTime(unixSeconds: number): string {

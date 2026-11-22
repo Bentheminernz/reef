@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
 		open = $bindable(false),
@@ -36,21 +37,16 @@
 			const response = await fetch('/api/discord/revoke', { method: 'DELETE' });
 
 			if (!response.ok) {
-				throw new Error(await responseMessage(response, 'Could not unlink your Discord account.'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			open = false;
 			await invalidateAll();
 		} catch (error) {
-			message = error instanceof Error ? error.message : 'Could not unlink your Discord account.';
+			message = errorMessage(error);
 		} finally {
 			unlinking = false;
 		}
-	}
-
-	async function responseMessage(response: Response, fallback: string) {
-		const body = (await response.json().catch(() => null)) as { message?: string } | null;
-		return body?.message ?? fallback;
 	}
 </script>
 

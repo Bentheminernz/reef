@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { onDestroy, tick } from 'svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 	import type { GameService, GameServiceSession } from '$lib/types/game-services';
 
 	interface Props {
@@ -38,9 +39,7 @@
 
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			replaceState(url, page.state);
-			requestedServiceError = service
-				? ''
-				: m.home_game_service_unavailable();
+			requestedServiceError = service ? '' : m.home_game_service_unavailable();
 			if (service) void launchService(service);
 		});
 
@@ -165,7 +164,11 @@
 		} catch (cause) {
 			if (epoch !== launchEpoch || controller?.signal.aborted) return;
 			launchError =
-				cause instanceof Error ? cause.message : 'The game service could not be opened.';
+				cause instanceof ReefError
+					? errorMessage(cause)
+					: cause instanceof Error
+						? cause.message
+						: m.common_error_generic();
 			phase = 'idle';
 		}
 	}
@@ -178,10 +181,10 @@
 			body: JSON.stringify({ forceFresh })
 		});
 
-		if (!response.ok)
-			throw new Error(
-				await responseMessage(response, 'Nintendo could not start this game service.')
-			);
+		if (!response.ok) {
+			throw await ReefError.fromResponse(response);
+		}
+
 		return (await response.json()) as GameServiceSession;
 	}
 
@@ -202,14 +205,20 @@
 							signal
 						}
 					);
-					if (!response.ok) throw new Error('The local WebView could not renew its token.');
+					if (!response.ok) {
+						throw await ReefError.fromResponse(response);
+					}
+
 					const data = (await response.json()) as { token?: string };
 					return webviewSession?.sessionId === sessionId && !signal.aborted
 						? data.token || null
 						: null;
 				} catch (cause) {
 					if (!signal.aborted && webviewSession?.sessionId === sessionId) {
-						console.error('[GameService] Token renewal failed', cause);
+						console.error(
+							'[GameService] Token renewal failed',
+							cause instanceof ReefError ? errorMessage(cause) : cause
+						);
 					}
 					return null;
 				} finally {
@@ -277,19 +286,6 @@
 			}
 		} catch {
 			// Ignore malformed bridge URLs.
-		}
-	}
-
-	async function responseMessage(response: Response, fallback: string) {
-		try {
-			const body = await response.json();
-			return typeof body?.message === 'string'
-				? body.message
-				: typeof body?.error === 'string'
-					? body.error
-					: fallback;
-		} catch {
-			return fallback;
 		}
 	}
 </script>

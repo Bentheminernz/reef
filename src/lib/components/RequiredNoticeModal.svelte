@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 	import Info from '@lucide/svelte/icons/info';
 	import Newspaper from '@lucide/svelte/icons/newspaper';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -39,12 +40,12 @@
 			const response = await fetch(`/api/notices/${notice.id}/acknowledge`, { method: 'PUT' });
 
 			if (!response.ok) {
-				throw new Error('Could not acknowledge the notice');
+				throw await ReefError.fromResponse(response);
 			}
 
 			await invalidate('app:notices');
 		} catch (cause) {
-			actionError = cause instanceof Error ? cause.message : 'Could not acknowledge the notice';
+			actionError = errorMessage(cause);
 		} finally {
 			acknowledging = false;
 		}

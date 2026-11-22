@@ -55,8 +55,10 @@ export const nintendoAccount = sqliteTable(
 		currentUserPermissions: text('current_user_permissions', {
 			mode: 'json'
 		}).$type<CurrentUserPermissions>(),
-        permissionsSyncedAt: integer('permissions_synced_at', { mode: 'timestamp' }),
-		allowDiscordUsernameSearching: integer('allow_discord_username_syncing', { mode: 'boolean' }).notNull().default(true),
+		permissionsSyncedAt: integer('permissions_synced_at', { mode: 'timestamp' }),
+		allowDiscordUsernameSearching: integer('allow_discord_username_syncing', { mode: 'boolean' })
+			.notNull()
+			.default(true),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
 			.$defaultFn(() => new Date())

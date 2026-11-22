@@ -1,10 +1,11 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { discordLinks, nintendoAccount } from '$lib/server/db/schema';
 import { getCoralApi, getCoralFriends, getSystemBotCoralApi } from '$lib/server/coral';
 import type { FriendCodeUser, Friend_4 } from 'nxapi/coral';
+import { httpError } from '$lib/types/errors';
 
 function toCodeUser(friend: Friend_4): FriendCodeUser {
 	return {
@@ -20,14 +21,14 @@ function toCodeUser(friend: Friend_4): FriendCodeUser {
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const discordUsername = url.searchParams.get('username') ?? '';
 	const username = discordUsername.trim();
 
 	if (!username) {
-		throw error(400, 'Enter a Discord username');
+		throw httpError('invalid_request');
 	}
 
 	const [link] = await db
@@ -37,16 +38,16 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		})
 		.from(discordLinks)
 		.innerJoin(nintendoAccount, eq(discordLinks.nintendoAccountId, nintendoAccount.id))
-        .where(
-            and(
-                sql`lower(${discordLinks.discordUsername}) = ${username.toLowerCase()}`,
-                eq(nintendoAccount.allowDiscordUsernameSearching, true)
-            )
-        )
+		.where(
+			and(
+				sql`lower(${discordLinks.discordUsername}) = ${username.toLowerCase()}`,
+				eq(nintendoAccount.allowDiscordUsernameSearching, true)
+			)
+		)
 		.limit(1);
 
 	if (link?.nsaId == null) {
-		throw error(404, 'No Nintendo Account found with that Discord username');
+		throw httpError('friend_not_found');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -77,7 +78,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	}
 
 	if (user == null) {
-		throw error(404, 'Could not find that account on Nintendo');
+		throw httpError('friend_not_found');
 	}
 
 	return json({

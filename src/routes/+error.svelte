@@ -2,11 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { errorMessage } from '$lib/types/errors';
 </script>
 
 <h1 class="text-2xl font-bold">{page.status}</h1>
 {#if page.error}
-	<p>{page.error.message}</p>
+	<p>{errorMessage(page.error.message)}</p>
 {/if}
 
 <button onclick={() => history.back()} class="btn btn-warning"> Go Back </button>

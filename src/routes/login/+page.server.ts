@@ -5,10 +5,7 @@ import {
 	type NintendoAccountSessionToken
 } from 'nxapi/nintendo-account';
 import type { PageServerLoad, Actions } from './$types';
-import {
-	loginWithSessionToken,
-	systemBotHasRoom,
-} from '$lib/server/utils/NintendoAuth';
+import { loginWithSessionToken, systemBotHasRoom } from '$lib/server/utils/NintendoAuth';
 import { createSession } from '$lib/server/session';
 import { dev } from '$app/environment';
 import { redirect } from '@sveltejs/kit';

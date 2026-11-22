@@ -4,7 +4,7 @@
 	import type { PasskeySummary } from '$lib/types/settings';
 	import UserKey from '@lucide/svelte/icons/user-key';
 	import { m } from '$lib/paraglide/messages';
-	import { ReefError } from '$lib/types/errors';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let { passkeys }: { passkeys: PasskeySummary[] } = $props();
 
@@ -13,7 +13,10 @@
 
 	function displayName(passkey: PasskeySummary) {
 		return (
-			passkey.name ?? (passkey.deviceType === 'multiDevice' ? m.settings_passkey_type_multi_device() : m.settings_passkey_type_device())
+			passkey.name ??
+			(passkey.deviceType === 'multiDevice'
+				? m.settings_passkey_type_multi_device()
+				: m.settings_passkey_type_device())
 		);
 	}
 
@@ -35,7 +38,7 @@
 				method: 'POST'
 			});
 
-			if (!optionsResponse.ok) throw new ReefError('passkey_start_failed')
+			if (!optionsResponse.ok) throw await ReefError.fromResponse(optionsResponse);
 
 			const optionsJSON = await optionsResponse.json();
 			const response = await startRegistration({ optionsJSON });
@@ -45,23 +48,22 @@
 				body: JSON.stringify(response)
 			});
 
-			if (!verificationResponse.ok) throw new ReefError('passkey_failed')
+			if (!verificationResponse.ok) throw await ReefError.fromResponse(verificationResponse);
 			message = m.settings_passkey_add_success();
 			await invalidate('app:passkeys');
 		} catch (error) {
-    		if (error instanceof ReefError && error.code === 'passkey_start_failed') {
-    			message = m.login_error_passkey_start_failed();
-    		} else if (error instanceof Error && error.name === 'NotAllowedError') {
-    			message = m.login_error_passkey_cancelled();
-    		} else {
-    			message = m.login_error_passkey_failed();
-    		}
+			if (error instanceof Error && error.name === 'NotAllowedError') {
+				message = m.login_error_passkey_cancelled();
+			} else if (error instanceof ReefError) {
+				message = errorMessage(error);
+			} else {
+				message = m.login_error_passkey_failed();
+			}
 		} finally {
 			registering = false;
 		}
 	}
 </script>
-
 
 <section aria-labelledby="passkeys-heading">
 	<header class="mb-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

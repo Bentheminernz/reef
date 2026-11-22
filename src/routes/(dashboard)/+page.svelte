@@ -40,14 +40,11 @@
 		{#if featured.operation.featuredImageUri?.medium}
 			<a href={resolve(`/notifications?pop=${featured.id}`)}>
 				<picture>
-					<source
-						media="(min-width: 1024px)"
-						srcset={featured.operation.featuredImageUri.xlarge}
-					/>
+					<source media="(min-width: 1024px)" srcset={featured.operation.featuredImageUri.xlarge} />
 					<source media="(min-width: 768px)" srcset={featured.operation.featuredImageUri.large} />
 					<img
 						src={featured.operation.featuredImageUri.medium}
-						class="rounded-xl mb-4"
+						class="mb-4 rounded-xl"
 						alt={featured.title}
 					/>
 				</picture>
@@ -88,7 +85,7 @@
 
 <hr class="border-0.5 my-4 border-gray-400/40" />
 
-<h1 class="text-xl font-bold mb-2">{m.home_header_gws()}</h1>
+<h1 class="mb-2 text-xl font-bold">{m.home_header_gws()}</h1>
 <div class="grid grid-cols-[minmax(0,1fr)]">
 	{#await data.webServices}
 		<div
@@ -111,7 +108,7 @@
 
 <hr class="border-0.5 my-4 border-gray-400/40" />
 
-<h1 class="text-xl font-bold mb-2">{m.home_header_media()}</h1>
+<h1 class="mb-2 text-xl font-bold">{m.home_header_media()}</h1>
 <div class="grid">
 	{#await data.media}
 		<div

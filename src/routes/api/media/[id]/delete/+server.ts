@@ -1,10 +1,11 @@
-import { error, fail, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getCoralApi, invalidateCoralMedia } from '$lib/server/coral';
+import { httpError } from '$lib/types/errors';
 
 const handle: RequestHandler = async ({ locals, params }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authenticated required');
+		throw httpError('authentication_required');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -13,7 +14,7 @@ const handle: RequestHandler = async ({ locals, params }) => {
 		await coral.deleteMedia(params.id);
 	} catch (error) {
 		console.log('Failed to delete media', error);
-		throw fail(500, 'Failed to delete media');
+		throw httpError('znca_error');
 	}
 
 	invalidateCoralMedia(locals.nintendoAccount.id);

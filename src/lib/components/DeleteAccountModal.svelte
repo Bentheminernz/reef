@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
 		open = $bindable(false)
@@ -56,7 +57,7 @@
 		try {
 			const response = await fetch('/api/auth/deleteAccount');
 
-			if (!response.ok) throw new Error('Could not start account deletion.');
+			if (!response.ok) throw await ReefError.fromResponse(response);
 
 			const challenge = (await response.json()) as {
 				authoriseUrl: string;
@@ -69,7 +70,7 @@
 			verifier = challenge.verifier;
 			started = true;
 		} catch (error) {
-			message = error instanceof Error ? error.message : 'Could not start account deletion.';
+			message = errorMessage(error);
 		} finally {
 			busy = false;
 		}
@@ -95,20 +96,15 @@
 			});
 
 			if (!response.ok) {
-				throw new Error(await responseMessage(response, 'Account deletion failed.'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			await goto(resolve('/login'));
 		} catch (error) {
-			message = error instanceof Error ? error.message : 'Account deletion failed.';
+			message = errorMessage(error);
 		} finally {
 			deleting = false;
 		}
-	}
-
-	async function responseMessage(response: Response, fallback: string) {
-		const body = (await response.json().catch(() => null)) as { message?: string } | null;
-		return body?.message ?? fallback;
 	}
 </script>
 

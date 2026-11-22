@@ -4,34 +4,35 @@ import { resolve } from '$app/paths';
 import { m } from '$lib/paraglide/messages';
 import sanitizeHtml from 'sanitize-html';
 import type { RequestHandler } from './$types';
+import { httpError } from '$lib/types/errors';
 
 const ALLOWED_HOST = 'web-lp1.znc.srv.nintendo.net';
 const FETCH_TIMEOUT_MS = 10_000;
 
 export const GET: RequestHandler = async ({ locals, url, fetch }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required')
 	}
 
 	const target = url.searchParams.get('url');
 	if (!target) {
-		throw error(400, 'Missing announcement URL');
+		throw httpError('invalid_request')
 	}
 
 	let parsed: URL;
 	try {
 		parsed = new URL(target);
 	} catch {
-		throw error(400, 'Invalid announcement URL');
+		throw httpError('invalid_request')
 	}
 
 	if (parsed.protocol !== 'https:' || parsed.hostname !== ALLOWED_HOST) {
-		throw error(400, 'Unsupported announcement URL');
+		throw httpError('invalid_request')
 	}
 
 	const appVersion = locals.nintendoAccount.coralAuthData?.znca_version;
 	if (!appVersion) {
-		throw error(503, 'Nintendo Switch app version is unavailable. Please sign in again.');
+		throw httpError('znca_error')
 	}
 
 	const upstream = await fetch(parsed, {
@@ -40,16 +41,16 @@ export const GET: RequestHandler = async ({ locals, url, fetch }) => {
 			Accept: 'text/html,application/xhtml+xml'
 		},
 		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-	})
+	});
 
-	if (!upstream) {
-		throw error(502, 'Could not load announcement');
+	if (!upstream.ok) {
+		throw httpError('znca_error')
 	}
 
 	const text = await upstream.text();
 
 	if (!upstream.ok) {
-		throw error(upstream.status, 'Could not load announcement');
+		throw httpError('znca_error')
 	}
 
 	return new Response(stripTracking(text, parsed.href), {

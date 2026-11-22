@@ -59,11 +59,11 @@
 	});
 
 	$effect(() => {
-	    const pop = page.url.searchParams.get('pop');
+		const pop = page.url.searchParams.get('pop');
 
 		if (pop && notifications.find((n) => n.id == pop)) {
-		    selectedNotification = notifications.find((n) => n.id == pop);
-			modalOpen = true
+			selectedNotification = notifications.find((n) => n.id == pop);
+			modalOpen = true;
 		}
 	});
 
