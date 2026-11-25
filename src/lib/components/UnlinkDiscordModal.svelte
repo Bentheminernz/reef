@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { m } from '$lib/paraglide/messages';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
@@ -52,12 +53,12 @@
 
 <dialog bind:this={dialog} class="modal" onclose={() => (open = false)}>
 	<div class="modal-box">
-		<h2 class="text-xl font-bold text-error">Unlink Discord account</h2>
+		<h2 class="text-xl font-bold text-error">{m.unlink_discord_title()}</h2>
 		<p class="mt-2 text-sm opacity-70">
 			{discordUsername
-				? `This unlinks ${discordUsername}. Discord Rich Presence will stop and Reef's access to your Discord account will be revoked.`
-				: `Discord Rich Presence will stop and Reef's access to your Discord account will be revoked.`}
-			You can link an account again at any time.
+				? m.unlink_discord_description({ username: discordUsername })
+				: m.unlink_discord_description_no_username()}
+			{m.unlink_discord_relink()}
 		</p>
 
 		{#if message}
@@ -66,16 +67,16 @@
 
 		<div class="modal-action">
 			<form method="dialog">
-				<button class="btn">Cancel</button>
+				<button class="btn">{m.common_cancel()}</button>
 			</form>
 
 			<button type="button" class="btn btn-error" onclick={unlink} disabled={unlinking}>
-				{unlinking ? 'Unlinking…' : 'Unlink Discord account'}
+				{unlinking ? m.unlink_discord_unlinking() : m.unlink_discord_button()}
 			</button>
 		</div>
 	</div>
 
 	<form method="dialog" class="modal-backdrop">
-		<button>close</button>
+		<button>{m.common_close()}</button>
 	</form>
 </dialog>

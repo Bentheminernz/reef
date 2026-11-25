@@ -6,6 +6,7 @@
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import type { CoralSvelteNotice } from '$lib/types/notifications';
+	import { m } from '$lib/paraglide/messages';
 
 	let { notice }: { notice: CoralSvelteNotice } = $props();
 
@@ -15,6 +16,17 @@
 		Maintenance: Wrench,
 		Other: Info
 	};
+
+	function categoryLabel(category: CoralSvelteNotice['category']): string {
+		const labels: Record<CoralSvelteNotice['category'], () => string> = {
+			News: m.notifications_category_news,
+			Update: m.notifications_category_update,
+			Maintenance: m.notifications_category_maintenance,
+			Other: m.notifications_category_other
+		};
+
+		return labels[category]();
+	}
 
 	let acknowledging = $state(false);
 	let actionError = $state('');
@@ -68,7 +80,7 @@
 				</div>
 				<div>
 					<h2 id="required-notice-title" class="text-lg font-bold">{notice.title}</h2>
-					<p class="text-xs opacity-65">{notice.category}</p>
+					<p class="text-xs opacity-65">{categoryLabel(notice.category)}</p>
 				</div>
 			</div>
 		</header>
@@ -89,7 +101,7 @@
 				onclick={acknowledge}
 				disabled={acknowledging}
 			>
-				{acknowledging ? 'Acknowledging…' : 'Acknowledge'}
+				{acknowledging ? m.required_notice_acknowledging() : m.required_notice_acknowledge()}
 			</button>
 		</footer>
 	</div>

@@ -2,6 +2,8 @@
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Media } from 'nxapi/coral';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
@@ -57,46 +59,46 @@
 	}
 
 	function formatDateTime(unixSeconds: number): string {
-		const date = new Date(unixSeconds * 1000);
-		const day = String(date.getDate()).padStart(2, '0');
-		const month = String(date.getMonth() + 1).padStart(2, '0');
-		const year = date.getFullYear();
-		let hours = date.getHours();
-		const minutes = String(date.getMinutes()).padStart(2, '0');
-		const ampm = hours >= 12 ? 'pm' : 'am';
-		hours = hours % 12 || 12;
-		return `${day}/${month}/${year} ${hours}:${minutes}${ampm}`;
+		return new Intl.DateTimeFormat(getLocale(), {
+			dateStyle: 'short',
+			timeStyle: 'short'
+		}).format(new Date(unixSeconds * 1000));
 	}
 </script>
 
 <dialog bind:this={dialog} class="modal" onclose={() => (open = false)}>
 	<div class="modal-box max-w-5xl">
 		{#if item}
-			<h3 class="text-lg font-bold">{item.appName || 'Album item'}</h3>
+			<h3 class="text-lg font-bold">{item.appName || m.media_modal_album_item()}</h3>
 			{#key item.id}
 				{#if item.type === 'image'}
 					<img src={item.contentUri} class="w-full py-4" alt={item.appName} />
 				{:else if item.type === 'video'}
+					<!-- eslint-disable-next-line svelte/no-unused-svelte-ignore -->
 					<!-- svelte-ignore a11y_media_has_caption Nintendo album clips do not provide caption tracks. -->
-					<video src={item.contentUri} aria-label={item.appName || 'Album video'} controls></video>
+					<video
+						src={item.contentUri}
+						aria-label={item.appName || m.media_modal_album_video()}
+						controls
+					></video>
 				{:else}
-					<p>Whoops! Not sure how this happened... This item isn't a video <i>or</i> an image?</p>
+					<p>{m.media_modal_invalid_type()}</p>
 				{/if}
 			{/key}
 
 			<div class="flex flex-row space-x-2">
 				<div class="min-w-0 flex-1 rounded bg-base-200 p-4">
-					<h2 class="font-semibold">Hashtags</h2>
+					<h2 class="font-semibold">{m.media_modal_hashtags()}</h2>
 					<p class="truncate">{item.hashtags}</p>
 				</div>
 
 				<div class="w-fit rounded bg-base-200 p-4 whitespace-nowrap">
-					<h2 class="font-semibold">Captured At</h2>
+					<h2 class="font-semibold">{m.media_modal_captured_at()}</h2>
 					<p>{formatDateTime(item.capturedAt)}</p>
 				</div>
 
 				<div class="w-fit rounded bg-base-200 p-4 whitespace-nowrap">
-					<h2 class="font-semibold">Uploaded At</h2>
+					<h2 class="font-semibold">{m.media_modal_uploaded_at()}</h2>
 					<p>{formatDateTime(item.uploadedAt)}</p>
 				</div>
 			</div>
@@ -108,7 +110,7 @@
 			{#if item}
 				{#if confirmDelete}
 					<button type="button" class="btn btn-error" disabled={deletePending} onclick={deleteItem}>
-						{deletePending ? 'Deleting...' : 'Confirm delete'}
+						{deletePending ? m.media_modal_deleting() : m.media_modal_confirm_delete()}
 					</button>
 					<button
 						type="button"
@@ -116,7 +118,7 @@
 						disabled={deletePending}
 						onclick={() => (confirmDelete = false)}
 					>
-						Cancel
+						{m.common_cancel()}
 					</button>
 				{:else}
 					<button
@@ -124,19 +126,21 @@
 						class="btn btn-outline btn-error"
 						onclick={() => (confirmDelete = true)}
 					>
-						Delete
+						{m.common_delete()}
 					</button>
 				{/if}
 			{/if}
 			<form method="dialog">
 				{#if item}
-					<a class="btn" href={resolve(`/api/media/${encodeURIComponent(item.id)}`)}>Download</a>
+					<a class="btn" href={resolve(`/api/media/${encodeURIComponent(item.id)}`)}
+						>{m.common_download()}</a
+					>
 				{/if}
-				<button class="btn">Close</button>
+				<button class="btn">{m.common_close()}</button>
 			</form>
 		</div>
 	</div>
 	<form method="dialog" class="modal-backdrop">
-		<button>close</button>
+		<button>{m.common_close()}</button>
 	</form>
 </dialog>

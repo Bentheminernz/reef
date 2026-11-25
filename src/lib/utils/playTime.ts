@@ -1,47 +1,48 @@
+import { m } from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
+
 export function formatPlayTime(totalMinutes: number, firstPlay?: number): string {
+	const locale = getLocale();
 	const hours = Math.floor(totalMinutes / 60);
 	const minutes = totalMinutes % 60;
 	const parts: string[] = [];
-	let firstPlayString = '';
 
 	if (hours > 0) {
-		parts.push(`${hours.toLocaleString()} ${hours === 1 ? 'hr' : 'hrs'}`);
+		parts.push(
+			new Intl.NumberFormat(locale, {
+				style: 'unit',
+				unit: 'hour',
+				unitDisplay: 'short'
+			}).format(hours)
+		);
 	}
 
 	if (minutes > 0) {
-		parts.push(`${minutes} ${minutes === 1 ? 'min' : 'mins'}`);
+		parts.push(
+			new Intl.NumberFormat(locale, {
+				style: 'unit',
+				unit: 'minute',
+				unitDisplay: 'short'
+			}).format(minutes)
+		);
 	}
 
-	if (firstPlay) {
-		const date = new Date(firstPlay * 1000);
-		firstPlayString = new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric'
-		}).format(date);
-	}
+	const duration =
+		parts.length > 0
+			? parts.join(' ')
+			: new Intl.NumberFormat(locale, {
+					style: 'unit',
+					unit: 'minute',
+					unitDisplay: 'short'
+				}).format(0);
 
-	return `Played for ${parts.length > 0 ? parts.join(' ') : '0 mins'}${firstPlayString !== '' ? ` since ${firstPlayString}` : ''}`;
+	if (!firstPlay) return m.time_played_for({ duration });
+
+	const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+		new Date(firstPlay * 1000)
+	);
+
+	return m.time_played_for_since({ duration, date });
 }
 
-export function timeAgo(unixSeconds: number) {
-	const seconds = Math.floor(Date.now() / 1000) - unixSeconds;
-
-	if (seconds < 60) return 'just now';
-
-	const intervals: [string, number][] = [
-		['day', 86400],
-		['hr', 3600],
-		['min', 60]
-	];
-
-	for (const [label, interval] of intervals) {
-		const count = Math.floor(seconds / interval);
-
-		if (count >= 1) {
-			return `${count} ${label}${count === 1 ? '' : 's'} ago`;
-		}
-	}
-
-	return 'just now';
-}
+export { timeAgo } from './timeAgo';

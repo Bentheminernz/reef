@@ -1,8 +1,9 @@
+import { m } from '$lib/paraglide/messages';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => ({
 	meta: {
-		title: 'Friends · Reef',
-		description: 'See who is online and find friends by friend code or Discord username on Reef.'
+		title: m.meta_friends_title(),
+		description: m.meta_friends_description()
 	}
 });

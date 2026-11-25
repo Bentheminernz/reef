@@ -155,7 +155,7 @@
 
 			const webviewUrl = new URL(session.webviewUrl, window.location.origin);
 			if (webviewUrl.origin !== window.location.origin || !session.sessionId) {
-				throw new Error('The local WebView returned an invalid session.');
+				throw new Error(m.game_services_invalid_session());
 			}
 
 			webviewSession = session;
@@ -296,7 +296,7 @@
 
 {#if services.length === 0}
 	<p class="rounded-xl bg-base-200 p-4 text-sm text-base-content/70">
-		No game services are available for this Nintendo Account.
+		{m.game_services_none()}
 	</p>
 {:else}
 	<div class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
@@ -306,7 +306,7 @@
 				class="group w-32 shrink-0 snap-start text-left disabled:cursor-not-allowed disabled:opacity-55 lg:w-48 xl:w-64"
 				disabled={phase !== 'idle'}
 				onclick={() => launchService(service)}
-				aria-label={`Open ${service.name}`}
+				aria-label={m.game_services_open({ name: service.name })}
 			>
 				<img
 					src={service.imageUri}
@@ -335,7 +335,7 @@
 				type="button"
 				class="btn btn-circle btn-ghost btn-sm"
 				onclick={closeService}
-				aria-label="Close game service"
+				aria-label={m.game_services_close_label()}
 			>
 				<svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
 					<path fill="currentColor" d="m15.4 18-6-6 6-6L14 4.6 6.6 12l7.4 7.4z" />
@@ -351,7 +351,7 @@
 						if (frameUrl)
 							frameUrl = `${frameUrl}${frameUrl.includes('?') ? '&' : '?'}reload=${Date.now()}`;
 					}}
-					aria-label="Reload game service"
+					aria-label={m.game_services_reload_label()}
 				>
 					<svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
 						<path
@@ -385,7 +385,9 @@
 						/>
 						<span class="loading loading-lg loading-spinner text-error" aria-hidden="true"></span>
 						<strong
-							>{phase === 'connecting' ? 'Connecting to Nintendo…' : 'Loading service…'}</strong
+							>{phase === 'connecting'
+								? m.game_services_connecting()
+								: m.game_services_loading()}</strong
 						>
 					</div>
 				</div>
@@ -394,14 +396,16 @@
 			{#if launchError}
 				<div class="absolute inset-0 grid place-items-center bg-base-100 p-6">
 					<div class="max-w-sm text-center">
-						<h2 class="text-xl font-bold">Could not open {activeService.name}</h2>
+						<h2 class="text-xl font-bold">
+							{m.game_services_open_failed_title({ name: activeService.name })}
+						</h2>
 						<p class="mt-2 text-base-content/70">{launchError}</p>
 						<div class="mt-5 flex justify-center gap-3">
-							<button type="button" class="btn" onclick={closeService}>Close</button>
+							<button type="button" class="btn" onclick={closeService}>{m.common_close()}</button>
 							<button
 								type="button"
 								class="btn btn-error"
-								onclick={() => launchService(activeService!)}>Try again</button
+								onclick={() => launchService(activeService!)}>{m.common_try_again()}</button
 							>
 						</div>
 					</div>

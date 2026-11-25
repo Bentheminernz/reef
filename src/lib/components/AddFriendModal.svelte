@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FriendCodeUser } from 'nxapi/coral';
 	import formatFriendCode from '$lib/utils/formatFriendCode';
+	import { m } from '$lib/paraglide/messages';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
@@ -81,6 +82,7 @@
 
 	$effect(() => {
 		// Switching tabs aborts any in-flight lookup and resets the result.
+		// eslint-disable-next-line @typescript-eslint/no-unused-expressions
 		friendLookupOption;
 		lookupController?.abort();
 		lookupController = undefined;
@@ -193,7 +195,7 @@
 
 <dialog bind:this={dialog} class="modal" onclose={() => (open = false)}>
 	<div class="modal-box max-w-lg">
-		<h2 class="mb-2 text-xl font-bold">Add Friend</h2>
+		<h2 class="mb-2 text-xl font-bold">{m.add_friend_title()}</h2>
 
 		<div role="tablist" class="tabs tabs-box">
 			<button
@@ -203,7 +205,8 @@
 				onclick={() => {
 					friendLookupOption = 'coral';
 				}}
-				class="tab w-1/2 {friendLookupOption === 'coral' ? 'tab-active' : ''}">Friend Code</button
+				class="tab w-1/2 {friendLookupOption === 'coral' ? 'tab-active' : ''}"
+				>{m.add_friend_tab_friend_code()}</button
 			>
 			<button
 				type="button"
@@ -213,15 +216,15 @@
 					friendLookupOption = 'discord';
 				}}
 				class="tab w-1/2 {friendLookupOption === 'discord' ? 'tab-active' : ''}"
-				>Discord Username</button
+				>{m.add_friend_tab_discord()}</button
 			>
 		</div>
 
 		<p class="mt-1 text-sm opacity-65">
 			{#if friendLookupOption == 'coral'}
-				Enter a friend code or paste a Nintendo friend link. Codes look like 0000-0000-0000.
+				{m.add_friend_help_code()}
 			{:else}
-				Search for a users by Discord username! Shows results for people who also use Reef.
+				{m.add_friend_help_discord()}
 			{/if}
 		</p>
 
@@ -233,14 +236,14 @@
 					class="input w-full pr-12 text-center font-mono text-xl tracking-widest input-lg"
 					inputmode="numeric"
 					placeholder="0000-0000-0000"
-					aria-label="Friend code"
+					aria-label={m.add_friend_friend_code_label()}
 				/>
 			{:else}
 				<input
 					bind:value={discordUsername}
 					class="input w-full"
-					placeholder="Wumpus"
-					aria-label="Discord Username"
+					placeholder={m.add_friend_discord_username_placeholder()}
+					aria-label={m.add_friend_discord_username_label()}
 				/>
 			{/if}
 
@@ -266,24 +269,24 @@
 						<p class="truncate font-mono text-xs opacity-55">{lookupUser.nsaId}</p>
 
 						{#if isSelf}
-							<p class="mt-1 text-xs opacity-65">This is you!</p>
+							<p class="mt-1 text-xs opacity-65">{m.add_friend_this_is_you()}</p>
 						{:else if isFriend}
-							<p class="mt-1 text-xs text-success">Already on your friend list</p>
+							<p class="mt-1 text-xs text-success">{m.add_friend_already_friend()}</p>
 						{/if}
 					</div>
 
 					<div class="shrink-0">
 						{#if isSelf}
-							<span class="badge badge-ghost">You</span>
+							<span class="badge badge-ghost">{m.add_friend_badge_you()}</span>
 						{:else if isFriend}
-							<span class="badge badge-soft badge-success">Friends</span>
+							<span class="badge badge-soft badge-success">{m.add_friend_badge_friends()}</span>
 						{:else if sendState === 'sent'}
-							<span class="badge badge-success">Request sent</span>
+							<span class="badge badge-success">{m.add_friend_request_sent()}</span>
 						{:else if sendState === 'sending'}
 							<span class="loading loading-md loading-spinner text-primary"></span>
 						{:else}
 							<button class="btn btn-primary btn-sm" type="button" onclick={sendFriendRequest}>
-								Send request
+								{m.add_friend_send_request()}
 							</button>
 						{/if}
 					</div>
@@ -308,7 +311,7 @@
 								}
 							}}
 						>
-							Try again
+							{m.common_try_again()}
 						</button>
 					{/if}
 				</div>
@@ -316,19 +319,19 @@
 				<div
 					class="flex items-center justify-center rounded-2xl border border-dashed border-base-300 py-6"
 				>
-					<p class="text-sm opacity-50">No player selected yet</p>
+					<p class="text-sm opacity-50">{m.add_friend_no_player()}</p>
 				</div>
 			{/if}
 		</div>
 
 		<div class="modal-action">
 			<form method="dialog">
-				<button class="btn">Close</button>
+				<button class="btn">{m.common_close()}</button>
 			</form>
 		</div>
 	</div>
 
 	<form method="dialog" class="modal-backdrop">
-		<button>close</button>
+		<button>{m.common_close()}</button>
 	</form>
 </dialog>

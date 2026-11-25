@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Media } from 'nxapi/coral';
+	import { m } from '$lib/paraglide/messages';
 
 	let { media, selectItem }: { media: Media; selectItem?: (id: string) => void } = $props();
 
@@ -39,7 +40,7 @@
 				{formatDuration(media.videoDuration)}
 			</span>
 		{:else}
-			<p>huh</p>
+			<p>{m.media_item_unknown_type()}</p>
 		{/if}
 	</div>
 	<p class="mt-1 line-clamp-1 min-h-6 font-semibold">{media.appName}</p>

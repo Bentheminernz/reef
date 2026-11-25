@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Friend_4 } from 'nxapi/coral';
+	import { m } from '$lib/paraglide/messages';
 	import { timeAgo } from '$lib/utils/timeAgo';
 
 	let {
@@ -35,7 +36,7 @@
 				{#if friend.presence.logoutAt > 0}
 					{timeAgo(friend.presence.logoutAt)}
 				{:else}
-					Offline
+					{m.common_offline()}
 				{/if}
 			</p>
 		{:else if friend.presence.state === 'PLAYING'}
@@ -47,7 +48,7 @@
 				{truncateText(friend.presence.game.name, 25)}
 			</p>
 		{:else if friend.presence.state === 'INACTIVE'}
-			<p class="text-sm text-green-500">Online</p>
+			<p class="text-sm text-green-500">{m.common_online()}</p>
 		{/if}
 	</button>
 {:else}
@@ -60,7 +61,7 @@
 		<p class="text-center">{friend.name}</p>
 		{#if friend.presence.state === 'OFFLINE'}
 			<p class="text-center text-sm text-base-content/50">
-				Last Seen {timeAgo(friend.presence.logoutAt)}
+				{m.common_last_seen({ time: timeAgo(friend.presence.logoutAt) })}
 			</p>
 		{/if}
 	</div>

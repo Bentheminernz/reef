@@ -3,6 +3,7 @@
 	import MediaModal from '$lib/components/MediaModal.svelte';
 	import MediaSkeleton from '$lib/components/Skeletons/MediaSkeleton.svelte';
 	import { fade } from 'svelte/transition';
+	import { m } from '$lib/paraglide/messages';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -40,7 +41,7 @@
 				<MediaItem media={item} {selectItem} />
 			{/each}
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load media: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.media_load_failed()}</p>
 	{/await}
 </div>

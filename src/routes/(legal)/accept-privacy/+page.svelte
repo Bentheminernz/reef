@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PolicyDocument from '$lib/components/PolicyDocument.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { errorMessage } from '$lib/types/errors';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -42,7 +43,7 @@
 			</label>
 
 			{#if form?.message}
-				<p class="mt-3 text-sm text-error" aria-live="polite">{form.message}</p>
+				<p class="mt-3 text-sm text-error" aria-live="polite">{errorMessage(form.message)}</p>
 			{/if}
 
 			<div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { sessions } from '$lib/server/db/schema';
 import { verifySession } from '$lib/server/session';
@@ -9,6 +9,7 @@ import {
 	hasAcceptedPrivacyPolicy,
 	renderPolicyMarkdown
 } from '$lib/server/policy';
+import { failWith } from '$lib/types/errors';
 import type { Actions, PageServerLoad } from './$types';
 
 function resolveRedirectTo(value: FormDataEntryValue | string | null) {
@@ -42,7 +43,7 @@ export const actions: Actions = {
 		const formData = await request.formData();
 
 		if (formData.get('agreed') !== 'true') {
-			return fail(400, { message: 'Please confirm that you have read and agree to the policy.' });
+			return failWith('privacy_accept_required');
 		}
 
 		const policy = await getCurrentPrivacyPolicy();

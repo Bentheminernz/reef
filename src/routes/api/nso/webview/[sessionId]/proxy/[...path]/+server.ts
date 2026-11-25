@@ -1,9 +1,9 @@
-import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { proxyGameWebviewRequest } from '$lib/server/game-webview';
+import { httpError } from '$lib/types/errors';
 
 const handle: RequestHandler = async ({ locals, params, request }) => {
-	if (!locals.nintendoAccount) throw error(401, 'Authentication required');
+	if (!locals.nintendoAccount) throw httpError('authentication_required');
 	return proxyGameWebviewRequest(
 		request,
 		locals.nintendoAccount.id,

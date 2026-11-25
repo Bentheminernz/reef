@@ -55,7 +55,7 @@
 			message = '';
 
 			if (result.type === 'error') {
-				message = result.error ?? m.common_error_generic();
+				message = String(result.error?.message ?? m.common_error_generic());
 				return;
 			}
 

@@ -4,11 +4,13 @@ import { error, fail } from '@sveltejs/kit';
 export const ERRORS = {
 	authentication_required: 401,
 	invalid_request: 400,
+	privacy_accept_required: 400,
 	znca_error: 502,
 
 	media_not_found: 404,
 	notice_not_found: 404,
 	friend_not_found: 404,
+	privacy_policy_not_found: 404,
 
 	discord_error_generic: 502,
 	discord_error_disabled: 403,
@@ -74,10 +76,12 @@ export class ReefError extends Error {
 const messages: Record<ErrorCode, () => string> = {
 	authentication_required: () => m.common_error_auth_required(),
 	invalid_request: () => m.common_error_invalid_request(),
+	privacy_accept_required: () => m.common_error_privacy_accept_required(),
 	znca_error: () => m.common_error_znca(),
 	media_not_found: () => m.common_error_media_not_found(),
 	notice_not_found: () => m.common_error_notice_not_found(),
 	friend_not_found: () => m.common_error_friend_not_found(),
+	privacy_policy_not_found: () => m.common_error_privacy_policy_not_found(),
 	discord_error_generic: () => m.common_error_discord_generic(),
 	discord_error_disabled: () => m.common_error_discord_disabled(),
 	discord_error_max_links: () => m.common_error_discord_max_links(),

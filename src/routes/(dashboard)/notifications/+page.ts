@@ -1,8 +1,9 @@
+import { m } from '$lib/paraglide/messages';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => ({
 	meta: {
-		title: 'Notifications · Reef',
-		description: 'Your Nintendo Switch and Reef notifications.'
+		title: m.meta_notifications_title(),
+		description: m.meta_notifications_description()
 	}
 });

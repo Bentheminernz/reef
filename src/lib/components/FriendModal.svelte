@@ -6,6 +6,7 @@
 	import { timeAgo } from '$lib/utils/timeAgo';
 	import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
@@ -118,17 +119,9 @@
 	};
 
 	const fmt = (s: number) =>
-		new Date(s * 1000)
-			.toLocaleString('en-NZ', {
-				day: '2-digit',
-				month: '2-digit',
-				year: 'numeric',
-				hour: 'numeric',
-				minute: '2-digit',
-				hour12: true
-			})
-			.replace(/,|\s(?=[ap]m)/gi, '')
-			.toLowerCase();
+		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(
+			new Date(s * 1000)
+		);
 </script>
 
 <dialog bind:this={dialog} class="modal" onclose={() => (open = false)}>
@@ -150,7 +143,7 @@
 						{:else if displayedFriend.presence.state === 'ONLINE'}
 							<span class="text-green-500">{displayedFriend.presence.game.name}</span>
 						{:else if displayedFriend.presence.state === 'INACTIVE'}
-							Online
+							{m.common_online()}
 						{/if}
 					</p>
 				</div>
@@ -159,8 +152,8 @@
 					type="button"
 					class="btn ml-auto shrink-0"
 					aria-label={isFavourite
-						? `Remove ${displayedFriend.name} from favourites`
-						: `Add ${displayedFriend.name} to favourites`}
+						? m.friend_modal_favourite_remove({ name: displayedFriend.name })
+						: m.friend_modal_favourite_add({ name: displayedFriend.name })}
 					aria-pressed={isFavourite}
 					disabled={favouritePending}
 					onclick={() => toggleFriendFavourite(!isFavourite)}
@@ -215,7 +208,7 @@
 
 						<span class="text-xs opacity-80">
 							{#if displayedFriend?.route.userName}
-								<br />In-Game Name:<br />
+								<br />{m.friend_modal_in_game_name()}<br />
 								{displayedFriend?.route.userName}
 							{/if}
 						</span>
@@ -234,11 +227,11 @@
 
 		<div class="modal-action">
 			<form method="dialog">
-				<button class="btn">Close</button>
+				<button class="btn">{m.common_close()}</button>
 			</form>
 		</div>
 	</div>
 	<form method="dialog" class="modal-backdrop">
-		<button>close</button>
+		<button>{m.common_close()}</button>
 	</form>
 </dialog>

@@ -51,8 +51,8 @@
 			</a>
 		{/if}
 	{/if}
-{:catch error}
-	<p>{error}</p>
+{:catch}
+	<p>{m.home_load_notifications_failed()}</p>
 {/await}
 
 <h1 class="text-xl font-bold">{m.home_header_friends()}</h1>
@@ -78,8 +78,8 @@
 				<FriendItem {friend} {selectFriend} />
 			{/each}
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load friends: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.home_load_friends_failed()}</p>
 	{/await}
 </div>
 
@@ -101,8 +101,8 @@
 		<div class="col-start-1 row-start-1" in:fade={{ duration: 200 }}>
 			<GameServices services={webServices} />
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load game services: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.home_load_game_services_failed()}</p>
 	{/await}
 </div>
 
@@ -135,7 +135,7 @@
 				</div>
 			{/each}
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load media: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.home_load_media_failed()}</p>
 	{/await}
 </div>

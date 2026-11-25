@@ -217,6 +217,7 @@
 				>
 				<br /><br />
 				{m.login_support()}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 				<a class="link link-primary" href={data.discordInvite} target="_blank"
 					>{m.login_join_discord()}</a
 				>

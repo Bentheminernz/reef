@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { m } from '$lib/paraglide/messages';
 import { eq } from 'drizzle-orm';
 import type { Actions } from './$types';
 import { db } from '$lib/server/db';
@@ -40,7 +41,7 @@ export const actions: Actions = {
 	},
 	setSync: async ({ request, locals }) => {
 		if (!locals.nintendoAccount) {
-			error(401, 'Unauthenticated.');
+			error(401, m.common_error_auth_required());
 		}
 
 		const user = locals.nintendoAccount;
@@ -86,7 +87,7 @@ export const actions: Actions = {
 			friendButton === undefined &&
 			showPlaytime === undefined
 		) {
-			return error(400, 'Nothing to update.');
+			return error(400, m.settings_sync_nothing_to_update());
 		}
 
 		const discordLink = await db
@@ -96,7 +97,7 @@ export const actions: Actions = {
 			.get();
 
 		if (discordLink == null) {
-			return error(400, 'No discord');
+			return error(400, m.settings_sync_discord_not_linked());
 		}
 
 		const set: Partial<typeof presenceSessions.$inferInsert> = {};
@@ -131,7 +132,7 @@ export const actions: Actions = {
 
 		if (presenceSession?.needsReauth) {
 			return fail(400, {
-				message: 'Discord publishing is paused until you reconnect your account.'
+				message: m.settings_sync_reauth_required()
 			});
 		}
 
@@ -140,13 +141,13 @@ export const actions: Actions = {
 		const systemBotUserId = user.systemBotUserId;
 
 		if (systemBotUserId == null) {
-			return error(400, 'No system bot assigned');
+			return error(400, m.settings_sync_no_system_bot());
 		}
 
 		const applicationId = process.env.DISCORD_CLIENT_ID;
 
 		if (applicationId == null) {
-			return error(400, 'No Discord client');
+			return error(400, m.settings_sync_no_discord_client());
 		}
 
 		const systemBot = await db
@@ -156,7 +157,7 @@ export const actions: Actions = {
 			.get();
 
 		if (systemBot == null) {
-			return error(400, 'No system bot found');
+			return error(400, m.settings_sync_system_bot_missing());
 		}
 
 		const systemCoral = await getSystemBotCoralApi(systemBot.id);
@@ -222,12 +223,12 @@ export const actions: Actions = {
 	updateAdminSettings: async ({ request, locals }) => {
 		if (!locals.nintendoAccount) {
 			console.error('Unauthenticated user calling updateAdminSettings');
-			throw error(400, 'Bad Request');
+			throw error(400, m.settings_admin_unauthorised());
 		}
 
 		if (!isAdmin(locals.nintendoAccount.naId)) {
 			console.error('Regular user calling Update Admin settings');
-			throw error(400, 'Bad Request');
+			throw error(400, m.settings_admin_unauthorised());
 		}
 
 		const formData = await request.formData();
@@ -239,7 +240,7 @@ export const actions: Actions = {
 
 		if (!Number.isInteger(discordEnrolmentLimit) || discordEnrolmentLimit < 0) {
 			console.error('Invalid Request for Update Adming Setting');
-			return fail(400, { message: 'Enrolment limit must be a whole number of 0 or more.' });
+			return fail(400, { message: m.settings_admin_invalid_limit() });
 		}
 
 		const discordInviteLinkField = formData.get('discordInviteLink');
@@ -248,7 +249,7 @@ export const actions: Actions = {
 
 		if (!/^https?:\/\//i.test(discordInviteLink)) {
 			console.error('Invalid discord invite link in Update Admin Settings');
-			return fail(400, { message: 'Discord invite link must start with https:// or http://.' });
+			return fail(400, { message: m.settings_admin_invalid_invite() });
 		}
 
 		const [updated] = await db

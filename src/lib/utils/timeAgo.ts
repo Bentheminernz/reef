@@ -1,22 +1,25 @@
+import { m } from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
+
 export function timeAgo(unixSeconds: number): string {
 	const seconds = Math.floor(Date.now() / 1000) - unixSeconds;
 
-	const intervals: [string, number][] = [
-		['Year', 31536000],
-		['Month', 2592000],
-		['Week', 604800],
-		['Day', 86400],
-		['hr', 3600],
-		['min', 60]
+	if (seconds < 60) return m.time_just_now();
+
+	const formatter = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
+	const intervals: [Intl.RelativeTimeFormatUnit, number][] = [
+		['year', 31536000],
+		['month', 2592000],
+		['week', 604800],
+		['day', 86400],
+		['hour', 3600],
+		['minute', 60]
 	];
 
-	if (seconds < 60) return 'just now';
-
-	for (const [label, secs] of intervals) {
-		const count = Math.floor(seconds / secs);
-		if (count >= 1) {
-			return `${count} ${label}${count > 1 ? 's' : ''} ago`;
-		}
+	for (const [unit, interval] of intervals) {
+		const count = Math.floor(seconds / interval);
+		if (count >= 1) return formatter.format(-count, unit);
 	}
-	return 'just now';
+
+	return m.time_just_now();
 }

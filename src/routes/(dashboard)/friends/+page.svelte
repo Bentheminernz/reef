@@ -6,6 +6,7 @@
 	import { fade } from 'svelte/transition';
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
+	import { m } from '$lib/paraglide/messages';
 
 	let { data }: PageProps = $props();
 
@@ -31,7 +32,7 @@
 	onclick={() => {
 		friendAddModalOpen = true;
 	}}
-	class="btn">Add Friend</button
+	class="btn">{m.friends_add_button()}</button
 >
 
 <div class="grid">
@@ -41,7 +42,7 @@
 			aria-hidden="true"
 			out:fade={{ duration: 200 }}
 		>
-			{#each { length: 10 } as _, i (i)}
+			{#each Array.from({ length: 10 }, (_, index) => index) as index (index)}
 				<FriendItemSkeleton />
 			{/each}
 		</div>
@@ -58,7 +59,7 @@
 				<FriendItem {friend} {selectFriend} />
 			{/each}
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load friends: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.friends_load_failed()}</p>
 	{/await}
 </div>

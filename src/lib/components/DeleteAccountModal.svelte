@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { m } from '$lib/paraglide/messages';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let {
@@ -28,7 +29,6 @@
 		}
 	});
 
-	// Fresh flow every time the modal opens.
 	$effect(() => {
 		if (!open) return;
 
@@ -43,12 +43,12 @@
 		message = '';
 	});
 
-	const deletionSteps = [
-		'Open the Nintendo sign-in page and log in.',
-		'Pick the Nintendo Account linked to this service.',
-		'Right-click “Select this person” and choose “Copy Link”. On a phone, long-press instead.',
-		'Paste the link below and confirm deletion.'
-	];
+	const deletionSteps = $derived([
+		m.delete_account_step_1(),
+		m.delete_account_step_2(),
+		m.delete_account_step_3(),
+		m.delete_account_step_4()
+	]);
 
 	async function startDeletion() {
 		message = '';
@@ -110,10 +110,9 @@
 
 <dialog bind:this={dialog} class="modal" onclose={() => (open = false)}>
 	<div class="modal-box">
-		<h2 class="text-xl font-bold text-error">Delete account</h2>
-		<p class="mt-2 text-sm opacity-70">
-			This permanently deletes your account, Discord link, presence sharing and stored data. It
-			cannot be undone.
+		<h2 class="text-xl font-bold text-error">{m.delete_account_title()}</h2>
+		<p class="mt-2 text-sm opacity-70 whitespace-pre-line">
+			{m.delete_account_warning()}
 		</p>
 
 		<div class="mt-5">
@@ -125,10 +124,11 @@
 						bind:checked={confirmed}
 					/>
 					<span class="text-sm opacity-80">
-						I understand this permanently deletes my account and all linked data.
+						{m.delete_account_confirm()}
 					</span>
 				</label>
 			{:else}
+			    <p class="text-sm font-semibold mb-1 opacity-70">{m.delete_account_process_explainer()}</p>
 				<ol class="flex flex-col gap-3">
 					{#each deletionSteps as step, index (step)}
 						<li class="flex items-start gap-3">
@@ -142,23 +142,25 @@
 					{/each}
 				</ol>
 
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
 					href={authoriseUrl}
 					target="_blank"
 					rel="noopener"
 					class="btn mt-4 w-full btn-outline btn-error"
 				>
-					Open Nintendo sign-in page
+					{m.delete_account_open_signin()}
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 				<label class="mt-4 block text-sm font-medium" for="delete-redirect-uri"
-					>Authorisation link</label
+					>{m.delete_account_authorisation_link()}</label
 				>
 				<input
 					id="delete-redirect-uri"
 					class="input w-full"
 					bind:value={redirectUri}
-					placeholder="Paste the copied link"
+					placeholder={m.delete_account_placeholder()}
 					autocomplete="off"
 					autocapitalize="off"
 					autocorrect="off"
@@ -171,7 +173,7 @@
 					onclick={deleteAccount}
 					disabled={deleting || !redirectUri.trim()}
 				>
-					{deleting ? 'Deleting…' : 'Delete my account'}
+					{deleting ? m.delete_account_deleting() : m.delete_account_submit()}
 				</button>
 			{/if}
 
@@ -188,17 +190,17 @@
 					onclick={startDeletion}
 					disabled={!confirmed || busy}
 				>
-					{busy ? 'Starting…' : 'Continue'}
+					{busy ? m.delete_account_starting() : m.common_continue()}
 				</button>
 			{/if}
 
 			<form method="dialog">
-				<button class="btn">Close</button>
+				<button class="btn">{m.common_close()}</button>
 			</form>
 		</div>
 	</div>
 
 	<form method="dialog" class="modal-backdrop">
-		<button>close</button>
+		<button>{m.common_close()}</button>
 	</form>
 </dialog>
