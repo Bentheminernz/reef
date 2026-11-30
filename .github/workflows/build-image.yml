@@ -19,6 +19,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Fetch untracked assets from R2
         env:

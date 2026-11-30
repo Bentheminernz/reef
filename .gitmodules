@@ -1,0 +1,4 @@
+[submodule "translations"]
+	path = translations
+	url = https://github.com/Bentheminernz/reef-translations.git
+	branch = main
