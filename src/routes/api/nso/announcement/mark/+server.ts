@@ -5,12 +5,12 @@ import { httpError } from '$lib/types/errors';
 
 export const PUT: RequestHandler = async ({ locals, request }) => {
 	if (!locals.nintendoAccount) {
-		throw httpError('authentication_required')
+		throw httpError('authentication_required');
 	}
 
 	const body = await request.json();
 	if (!body.id) {
-		throw httpError('invalid_request')
+		throw httpError('invalid_request');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -20,7 +20,7 @@ export const PUT: RequestHandler = async ({ locals, request }) => {
 		clearNotificationsCache(locals.nintendoAccount.id);
 	} catch (cause) {
 		console.error('Failed to read announcement', cause);
-		throw httpError('znca_error')
+		throw httpError('znca_error');
 	}
 
 	return json({

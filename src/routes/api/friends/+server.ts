@@ -13,15 +13,15 @@ export const GET: RequestHandler = async ({ locals }) => {
 		throw httpError('authentication_required');
 	}
 
-    try {
-        const coral = await getCoralApi(locals.nintendoAccount);
-        const friendList = await getCoralFriends(locals.nintendoAccount, coral);
+	try {
+		const coral = await getCoralApi(locals.nintendoAccount);
+		const friendList = await getCoralFriends(locals.nintendoAccount, coral);
 
-        const friends = [...friendList.friends].sort((a, b) => lastOnline(a) - lastOnline(b));
+		const friends = [...friendList.friends].sort((a, b) => lastOnline(a) - lastOnline(b));
 
-        return json({ friends });
-    } catch {
-        console.error('an error occured when fetching friends at /api/friends')
-        throw httpError('znca_error');
-    }
+		return json({ friends });
+	} catch {
+		console.error('an error occured when fetching friends at /api/friends');
+		throw httpError('znca_error');
+	}
 };

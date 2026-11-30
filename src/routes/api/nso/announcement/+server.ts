@@ -11,28 +11,28 @@ const FETCH_TIMEOUT_MS = 10_000;
 
 export const GET: RequestHandler = async ({ locals, url, fetch }) => {
 	if (!locals.nintendoAccount) {
-		throw httpError('authentication_required')
+		throw httpError('authentication_required');
 	}
 
 	const target = url.searchParams.get('url');
 	if (!target) {
-		throw httpError('invalid_request')
+		throw httpError('invalid_request');
 	}
 
 	let parsed: URL;
 	try {
 		parsed = new URL(target);
 	} catch {
-		throw httpError('invalid_request')
+		throw httpError('invalid_request');
 	}
 
 	if (parsed.protocol !== 'https:' || parsed.hostname !== ALLOWED_HOST) {
-		throw httpError('invalid_request')
+		throw httpError('invalid_request');
 	}
 
 	const appVersion = locals.nintendoAccount.coralAuthData?.znca_version;
 	if (!appVersion) {
-		throw httpError('znca_error')
+		throw httpError('znca_error');
 	}
 
 	const upstream = await fetch(parsed, {
@@ -44,13 +44,13 @@ export const GET: RequestHandler = async ({ locals, url, fetch }) => {
 	});
 
 	if (!upstream.ok) {
-		throw httpError('znca_error')
+		throw httpError('znca_error');
 	}
 
 	const text = await upstream.text();
 
 	if (!upstream.ok) {
-		throw httpError('znca_error')
+		throw httpError('znca_error');
 	}
 
 	return new Response(stripTracking(text, parsed.href), {

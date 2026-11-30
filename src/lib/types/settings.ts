@@ -2,8 +2,8 @@ import type { ActivityPlatform, DiscordActivity, PresenceSnapshot } from './disc
 import type { CurrentUserPermissions } from 'nxapi/coral';
 
 interface FriendCodeSummary {
-    code: string;
-    url: string;
+	code: string;
+	url: string;
 }
 
 interface PasskeySummary {
@@ -73,7 +73,7 @@ export interface UserPermissionsSummary {
 }
 
 export type {
-    FriendCodeSummary,
+	FriendCodeSummary,
 	PasskeySummary,
 	DiscordLinkSummary,
 	PresenceSessionSummary,

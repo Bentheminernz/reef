@@ -337,8 +337,8 @@ export function getCoralShowPlayLog(
 	account: NintendoAccount,
 	coral: CoralApi
 ): ReturnType<CoralApi['getPlayLog']> {
-    return cached(selfPlayLog, account.id, USER_PLAY_ACTIVITY_TTL, () =>
-        // i need to come back and check this but the user shouldn't be able to access this without having coral auth, so force unwrapping should be fine?
+	return cached(selfPlayLog, account.id, USER_PLAY_ACTIVITY_TTL, () =>
+		// i need to come back and check this but the user shouldn't be able to access this without having coral auth, so force unwrapping should be fine?
 		coral.getPlayLog(account.nsaId!)
 	);
 }
@@ -446,11 +446,11 @@ export function clearAccountCaches(accountId: string): void {
 	userCache.delete(accountId);
 	webServicesCache.delete(accountId);
 	friendsCache.delete(accountId);
-    notificationsCache.delete(accountId);
+	notificationsCache.delete(accountId);
 	selfPlayLog.delete(accountId);
 	clients.delete(accountId);
 	creatingClients.delete(accountId);
-    renewingClients.delete(accountId);
+	renewingClients.delete(accountId);
 
 	for (const key of webServiceTokenFlights.keys()) {
 		if (key.startsWith(`${accountId}:`)) {

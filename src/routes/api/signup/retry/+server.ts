@@ -5,7 +5,7 @@ import { httpError } from '$lib/types/errors';
 
 export const POST: RequestHandler = async ({ locals }) => {
 	if (!locals.nintendoAccount) {
-		throw httpError('authentication_required')
+		throw httpError('authentication_required');
 	}
 
 	const status = await retryBotFriendship(locals.nintendoAccount.id);

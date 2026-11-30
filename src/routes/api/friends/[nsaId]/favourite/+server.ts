@@ -33,12 +33,12 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		throw httpError('znca_error');
 	}
 
-    try {
-        const friend = await coral.getFriend(params.nsaId);
+	try {
+		const friend = await coral.getFriend(params.nsaId);
 
-        return json({ success: true, friend });
-    } catch {
-        console.error('an error occured fetching a friend /api/friends/[nsaId]/favorite')
-        throw httpError('znca_error')
-    }
+		return json({ success: true, friend });
+	} catch {
+		console.error('an error occured fetching a friend /api/friends/[nsaId]/favorite');
+		throw httpError('znca_error');
+	}
 };

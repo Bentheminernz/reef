@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getCoralApi, getCoralWebServices, getGameWebServiceToken } from '$lib/server/coral';
 import { createGameWebviewSession } from '$lib/server/game-webview';
+import { isNsoCountry, isNsoLanguage } from '$lib/utils/nsoLocales';
 import { ERRORS, httpError } from '$lib/types/errors';
 import type { GameService } from '$lib/types/game-services';
 
@@ -26,7 +27,11 @@ export const POST: RequestHandler = async ({ locals, params, request, url }) => 
 		throw httpError('gws_invalid_id');
 	}
 
-	const requestBody = (await request.json().catch(() => ({}))) as { forceFresh?: boolean };
+	const requestBody = (await request.json().catch(() => ({}))) as {
+		forceFresh?: boolean;
+		country?: string;
+		language?: string;
+	};
 
 	let service: GameService | undefined;
 
@@ -53,11 +58,17 @@ export const POST: RequestHandler = async ({ locals, params, request, url }) => 
 			requestBody.forceFresh === true
 		);
 		const user = locals.nintendoAccount.coralAuthData?.user;
+		const language = isNsoLanguage(requestBody.language)
+			? requestBody.language
+			: isNsoLanguage(user?.language)
+				? user.language
+				: 'en-GB';
+		const country = isNsoCountry(requestBody.country) ? requestBody.country : user?.country || 'GB';
 		const response = await createGameWebviewSession(
 			locals.nintendoAccount.id,
 			service,
-			user?.language || 'en-GB',
-			user?.country || 'GB'
+			language,
+			country
 		);
 
 		return json(response, {

@@ -111,7 +111,7 @@
 <dialog bind:this={dialog} class="modal" onclose={() => (open = false)}>
 	<div class="modal-box">
 		<h2 class="text-xl font-bold text-error">{m.delete_account_title()}</h2>
-		<p class="mt-2 text-sm opacity-70 whitespace-pre-line">
+		<p class="mt-2 text-sm whitespace-pre-line opacity-70">
 			{m.delete_account_warning()}
 		</p>
 
@@ -128,7 +128,7 @@
 					</span>
 				</label>
 			{:else}
-			    <p class="text-sm font-semibold mb-1 opacity-70">{m.delete_account_process_explainer()}</p>
+				<p class="mb-1 text-sm font-semibold opacity-70">{m.delete_account_process_explainer()}</p>
 				<ol class="flex flex-col gap-3">
 					{#each deletionSteps as step, index (step)}
 						<li class="flex items-start gap-3">

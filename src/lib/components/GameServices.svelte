@@ -4,8 +4,52 @@
 	import { page } from '$app/state';
 	import { onDestroy, tick } from 'svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 	import type { GameService, GameServiceSession } from '$lib/types/game-services';
+	import {
+		isNsoCountry,
+		isNsoLanguage,
+		NSO_COUNTRY_GROUPS,
+		NSO_LANGUAGES,
+		type NsoCountryGroupId,
+		type NsoLanguage
+	} from '$lib/utils/nsoLocales';
+
+	const BASE_NSO_LANGUAGES: Record<string, NsoLanguage> = {
+		de: 'de-DE',
+		en: 'en-GB',
+		es: 'es-ES',
+		fr: 'fr-FR',
+		it: 'it-IT',
+		ja: 'ja-JP',
+		ko: 'ko-KR',
+		nl: 'nl-NL',
+		ru: 'ru-RU',
+		zh: 'zh-CN'
+	};
+
+	function browserLocaleTags(): readonly string[] {
+		return typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]);
+	}
+
+	function defaultLanguage(): NsoLanguage {
+		const tags = browserLocaleTags();
+		for (const tag of tags) if (isNsoLanguage(tag)) return tag;
+		for (const tag of tags) {
+			const language = BASE_NSO_LANGUAGES[tag.split('-')[0].toLowerCase()];
+			if (language) return language;
+		}
+		return 'en-GB';
+	}
+
+	function defaultCountry(): string {
+		for (const tag of browserLocaleTags()) {
+			const region = tag.split('-').at(-1);
+			if (isNsoCountry(region)) return region;
+		}
+		return 'GB';
+	}
 
 	interface Props {
 		services: GameService[];
@@ -19,6 +63,8 @@
 	let launchError = $state('');
 	let requestedServiceError = $state('');
 	let phase = $state<'idle' | 'connecting' | 'loading' | 'active'>('idle');
+	let selectedCountry = $state(defaultCountry());
+	let selectedLanguage = $state<NsoLanguage>(defaultLanguage());
 	let launchEpoch = 0;
 	let controller: AbortController | null = null;
 	let loadingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -135,16 +181,20 @@
 		if (webviewSession) void closeLocalSession(webviewSession.sessionId);
 	});
 
-	async function launchService(service: GameService) {
-		if (phase !== 'idle') return;
+	async function launchService(service: GameService, restart = false) {
+		if (!restart && phase !== 'idle') return;
 
+		const previousSessionId = webviewSession?.sessionId;
 		const epoch = ++launchEpoch;
+		controller?.abort();
 		controller = new AbortController();
 		activeService = service;
 		webviewSession = null;
 		frameUrl = '';
 		launchError = '';
 		phase = 'connecting';
+
+		if (previousSessionId) void closeLocalSession(previousSessionId);
 
 		try {
 			const session = await requestLocalSession(service.id, false, controller.signal);
@@ -178,7 +228,7 @@
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 			signal,
-			body: JSON.stringify({ forceFresh })
+			body: JSON.stringify({ forceFresh, country: selectedCountry, language: selectedLanguage })
 		});
 
 		if (!response.ok) {
@@ -288,6 +338,47 @@
 			// Ignore malformed bridge URLs.
 		}
 	}
+
+	function changeCountry(country: string) {
+		if (country === selectedCountry) return;
+		selectedCountry = country;
+		if (activeService) void launchService(activeService, true);
+	}
+
+	function changeLanguage(language: NsoLanguage) {
+		if (language === selectedLanguage) return;
+		selectedLanguage = language;
+		if (activeService) void launchService(activeService, true);
+	}
+
+	function countryGroupName(id: NsoCountryGroupId): string {
+		switch (id) {
+			case 'americas':
+				return m.game_services_region_americas();
+			case 'europe':
+				return m.game_services_region_europe();
+			case 'oceania':
+				return m.game_services_region_oceania();
+			case 'asia':
+				return m.game_services_region_asia();
+		}
+	}
+
+	function countryDisplayName(code: string): string {
+		try {
+			return new Intl.DisplayNames([getLocale() ?? 'en'], { type: 'region' }).of(code) ?? code;
+		} catch {
+			return code;
+		}
+	}
+
+	function languageDisplayName(code: NsoLanguage): string {
+		try {
+			return new Intl.DisplayNames([getLocale() ?? 'en'], { type: 'language' }).of(code) ?? code;
+		} catch {
+			return code;
+		}
+	}
 </script>
 
 {#if requestedServiceError}
@@ -343,6 +434,30 @@
 			</button>
 			<img src={activeService.imageUri} alt="" class="size-9 rounded-lg object-cover" />
 			<strong class="min-w-0 flex-1 truncate">{activeService.name}</strong>
+			<select
+				class="select max-w-24 shrink-0 select-sm sm:max-w-28"
+				aria-label={m.game_services_language_label()}
+				value={selectedLanguage}
+				onchange={(event) => changeLanguage(event.currentTarget.value as NsoLanguage)}
+			>
+				{#each NSO_LANGUAGES as code (code)}
+					<option value={code}>{languageDisplayName(code)}</option>
+				{/each}
+			</select>
+			<select
+				class="select max-w-24 shrink-0 select-sm sm:max-w-32"
+				aria-label={m.game_services_country_label()}
+				value={selectedCountry}
+				onchange={(event) => changeCountry(event.currentTarget.value)}
+			>
+				{#each NSO_COUNTRY_GROUPS as group (group.id)}
+					<optgroup label={countryGroupName(group.id)}>
+						{#each group.countries as code (code)}
+							<option value={code}>{countryDisplayName(code)}</option>
+						{/each}
+					</optgroup>
+				{/each}
+			</select>
 			{#if phase === 'active'}
 				<button
 					type="button"

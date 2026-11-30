@@ -8,13 +8,13 @@ export const GET: RequestHandler = async ({ locals }) => {
 		throw httpError('authentication_required');
 	}
 
-    try {
-        const coral = await getCoralApi(locals.nintendoAccount);
-        const { friendCode, friendCodeURL } = await getCoralFriendCode(locals.nintendoAccount, coral);
+	try {
+		const coral = await getCoralApi(locals.nintendoAccount);
+		const { friendCode, friendCodeURL } = await getCoralFriendCode(locals.nintendoAccount, coral);
 
-        return json({ friendCode, friendCodeURL });
-    } catch {
-        console.error('an error occured when looking up friend code /api/friends/code')
-        throw httpError('znca_error')
-    }
+		return json({ friendCode, friendCodeURL });
+	} catch {
+		console.error('an error occured when looking up friend code /api/friends/code');
+		throw httpError('znca_error');
+	}
 };

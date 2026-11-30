@@ -36,6 +36,7 @@ export async function createGameWebviewSession(
 	country: string
 ): Promise<GameServiceSession> {
 	const initialUrl = new URL(service.uri);
+	console.log(initialUrl);
 	if (!isStrictNintendoUrl(initialUrl)) throw new Error('Nintendo service URL is not allowed');
 
 	const id = randomUUID();
