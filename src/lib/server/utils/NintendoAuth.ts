@@ -18,6 +18,7 @@ import {
 } from '$lib/server/coral';
 import { acceptPrivacyPolicy, getCurrentPrivacyPolicy } from '$lib/server/policy';
 import type { NintendoAccountSessionToken } from 'nxapi/nintendo-account';
+import { ReefError } from '$lib/types/errors';
 
 const FRIEND_LIMIT = 300;
 export const MAX_ACCOUNTS_PER_SYSTEM_BOT = FRIEND_LIMIT;
@@ -41,20 +42,6 @@ export function systemBotHasRoom(bot: SystemBotCapacity): boolean {
 	const used = bot.friendCount ?? bot.assignedAccounts;
 
 	return used < MAX_ACCOUNTS_PER_SYSTEM_BOT;
-}
-
-export class SignUpDisabledError extends Error {
-	constructor() {
-		super('Sign ups are disabled');
-		this.name = 'SignUpDisabledError';
-	}
-}
-
-export class NintendoSwitchNotLinkedError extends Error {
-	constructor() {
-		super("This account isn't linked to a Nintendo Switch console.");
-		this.name = 'NintendoSwitchNotLinkedError';
-	}
 }
 
 function getSubFromSessionToken(sessionToken: string): string {
@@ -259,7 +246,10 @@ export async function ensureBotFriendship(account: NintendoAccount): Promise<Bot
 				try {
 					await botCoral.sendFriendRequest(userLookUp.nsaId);
 				} catch (error) {
-					if (!(error instanceof CoralErrorResponse) || error.status !== CoralStatus.ALREADY_FRIEND) {
+					if (
+						!(error instanceof CoralErrorResponse) ||
+						error.status !== CoralStatus.ALREADY_FRIEND
+					) {
 						throw error;
 					}
 
@@ -314,7 +304,10 @@ export async function ensureBotFriendship(account: NintendoAccount): Promise<Bot
 
 			return 'complete';
 		} catch (error) {
-			if (error instanceof CoralErrorResponse && error.status === CoralStatus.RECEIVER_FRIEND_LIMIT_EXCEEDED) {
+			if (
+				error instanceof CoralErrorResponse &&
+				error.status === CoralStatus.RECEIVER_FRIEND_LIMIT_EXCEEDED
+			) {
 				sawFullBot = true;
 				console.warn(`System bot ${systemBot.naId} is full, trying another`);
 				continue;
@@ -626,7 +619,7 @@ export async function loginWithSessionToken(sessionToken: string, code: string) 
 		account.nintendoAccountSession = nintendoAccountSession;
 	} else {
 		if (!siteSettings?.signUpEnabled) {
-			throw new SignUpDisabledError();
+			throw new ReefError('sign_up_disabled');
 		}
 
 		[account] = await db
@@ -643,13 +636,14 @@ export async function loginWithSessionToken(sessionToken: string, code: string) 
 	try {
 		await getCoralApi(account);
 	} catch (error) {
-	    if (!(error instanceof CoralErrorResponse && error.status === CoralStatus.NSA_NOT_LINKED)) throw error;
+		if (!(error instanceof CoralErrorResponse && error.status === CoralStatus.NSA_NOT_LINKED))
+			throw error;
 
 		if (createdAccount) {
 			await db.delete(nintendoAccount).where(eq(nintendoAccount.id, account.id));
 		}
 
-		throw new NintendoSwitchNotLinkedError();
+		throw new ReefError('switch_not_linked');
 	}
 
 	if (createdAccount) {

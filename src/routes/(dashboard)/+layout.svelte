@@ -37,6 +37,7 @@
 	import { fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import type { LayoutProps } from './$types';
+	import { m } from '$lib/paraglide/messages';
 	import SettingsPage from '$lib/components/SettingsPage.svelte';
 	import SignupBlockedModal from '$lib/components/SignupBlockedModal.svelte';
 	import RequiredNoticeModal from '$lib/components/RequiredNoticeModal.svelte';
@@ -45,11 +46,7 @@
 
 	import Bell from '@lucide/svelte/icons/bell';
 	import NotificationsPage from '$lib/components/NotificationsPage.svelte';
-	import {
-		browserSupportsWebAuthn,
-		platformAuthenticatorIsAvailable,
-		startRegistration
-	} from '@simplewebauthn/browser';
+	import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 
 	type TabName = 'home' | 'friends' | 'album';
 
@@ -359,7 +356,7 @@
 		<button
 			type="button"
 			onclick={() => openPanel('notifications')}
-			aria-label="Open the Notifications Panel"
+			aria-label={m.nav_notifications()}
 			class="z-40 grid cursor-pointer place-items-center rounded-full bg-base-200 p-1.5 shadow-md ring-1 ring-base-300 transition active:scale-95"
 		>
 			{#await data.notifications}
@@ -409,7 +406,7 @@
 			<button
 				type="button"
 				onclick={() => openPanel('settings')}
-				aria-label={`Open settings for ${user.name}`}
+				aria-label={m.nav_settings_for({ name: user.name })}
 				class="z-40 flex max-w-56 cursor-pointer items-center gap-2 rounded-full bg-base-200 p-1.5 pr-4 shadow-md ring-1 ring-base-300 transition active:scale-95"
 			>
 				<img
@@ -423,7 +420,7 @@
 	</div>
 </header>
 
-<div class="relative min-h-[calc(100dvh-5rem)] overflow-hidden mt-4">
+<div class="relative mt-4 min-h-[calc(100dvh-5rem)] overflow-hidden">
 	<div class="dashboard-content pb-32 sm:pb-40 lg:pb-48" class:tab-changing={changingTab}>
 		{@render children?.()}
 	</div>
@@ -434,6 +431,8 @@
 			transition:fly={{ x: '100%', duration: 280 }}
 		>
 			<SettingsPage
+				friendCode={data.friendCodeData}
+				userPlayLog={data.userPlayLog}
 				passkeys={data.passkeys}
 				discordLink={data.discordLink}
 				presenceSession={data.presenceSession}
@@ -460,8 +459,8 @@
 				</div>
 			{:then notifications}
 				<NotificationsPage {notifications} coralSvelteNotices={data.notices} />
-			{:catch error}
-				<p class="py-8 opacity-70">Failed to load news: {error.message}</p>
+			{:catch}
+				<p class="py-8 opacity-70">{m.dashboard_news_load_failed()}</p>
 			{/await}
 		</div>
 	{/if}
@@ -472,7 +471,7 @@
 >
 	<button
 		type="button"
-		aria-label="Home"
+		aria-label={m.nav_home()}
 		aria-current={selectedTab === 'home' ? 'page' : undefined}
 		class="flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-full px-1 transition-all duration-300 hover:scale-102 hover:bg-nintendo-home-light/20 active:scale-95 sm:flex-none sm:px-3 lg:px-4 dark:hover:bg-nintendo-home-dark/20"
 		onclick={() => selectTab('home')}
@@ -493,7 +492,7 @@
 
 	<button
 		type="button"
-		aria-label="Friends"
+		aria-label={m.nav_friends()}
 		aria-current={selectedTab === 'friends' ? 'page' : undefined}
 		class="flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-full px-1 transition-all duration-300 hover:scale-102 hover:bg-nintendo-friends-light/20 active:scale-95 sm:flex-none sm:px-3 lg:px-4 dark:hover:bg-nintendo-friends-dark/20"
 		onclick={() => selectTab('friends')}
@@ -514,7 +513,7 @@
 
 	<button
 		type="button"
-		aria-label="Album"
+		aria-label={m.nav_album()}
 		aria-current={selectedTab === 'album' ? 'page' : undefined}
 		class="flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-full px-1 transition-all duration-300 hover:scale-102 hover:bg-nintendo-album-light/20 active:scale-95 sm:flex-none sm:px-3 lg:px-4 dark:hover:bg-nintendo-album-dark/20"
 		onclick={() => selectTab('album')}

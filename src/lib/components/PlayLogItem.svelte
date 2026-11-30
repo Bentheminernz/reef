@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { Game } from 'nxapi/coral';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
+	import { formatPlayTime } from '$lib/utils/playTime';
 
 	let {
 		game
@@ -11,16 +14,6 @@
 	let gameUri = $derived(
 		`https://fancy.org.uk/api/nxapi/title/${getTitleIdFromEcUrl(game.shopUri)}/redirect?source=Reef`
 	);
-
-	function formatPlayTime(minutes: number) {
-		const hours = Math.floor(minutes / 60);
-		const remainingMinutes = minutes % 60;
-
-		if (!hours) return `${remainingMinutes} min`;
-		if (!remainingMinutes) return `${hours} hr`;
-
-		return `${hours} hr ${remainingMinutes} min`;
-	}
 </script>
 
 <a rel="external" target="_blank" href={gameUri}>
@@ -31,7 +24,11 @@
 			<p class="text-sm opacity-70">{formatPlayTime(game.totalPlayTime)}</p>
 			{#if game.firstPlayedAt}
 				<p class="text-xs opacity-60">
-					First played {new Date(game.firstPlayedAt * 1000).toLocaleDateString()}
+					{m.play_log_first_played({
+						date: new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(
+							new Date(game.firstPlayedAt * 1000)
+						)
+					})}
 				</p>
 			{/if}
 		</div>

@@ -2,7 +2,7 @@ import {
 	verifyAuthenticationResponse,
 	type AuthenticationResponseJSON
 } from '@simplewebauthn/server';
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
@@ -14,17 +14,22 @@ import {
 	retryBotFriendship
 } from '$lib/server/utils/NintendoAuth';
 import { getOrigin, getRPID } from '$lib/server/webauthn';
+import { httpError } from '$lib/types/errors.js';
 
 export async function POST({ request, cookies, url }) {
 	const expectedChallenge = cookies.get('webauth_authentication_challenge');
-	if (!expectedChallenge) error(400, 'Authentication challenge expired');
+	if (!expectedChallenge) {
+		throw httpError('passkey_challenge_expired');
+	}
 	cookies.delete('webauth_authentication_challenge', { path: '/' });
 
 	const response = (await request.json()) as AuthenticationResponseJSON;
 	const credential = await db.query.passkeys.findFirst({
 		where: eq(passkeys.id, response.id)
 	});
-	if (!credential) error(401, 'Passkey not recognised');
+	if (!credential) {
+		throw httpError('passkey_not_recognised');
+	}
 
 	let verification;
 	try {
@@ -42,10 +47,12 @@ export async function POST({ request, cookies, url }) {
 			requireUserVerification: true
 		});
 	} catch {
-		error(401, 'Passkey authentication failed');
+		throw httpError('passkey_failed');
 	}
 
-	if (!verification.verified) error(401, 'Passkey authentication failed');
+	if (!verification.verified) {
+		throw httpError('passkey_failed');
+	}
 
 	await db
 		.update(passkeys)

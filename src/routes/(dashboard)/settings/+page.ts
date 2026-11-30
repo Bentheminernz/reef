@@ -1,8 +1,9 @@
+import { m } from '$lib/paraglide/messages';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => ({
 	meta: {
-		title: 'Settings · Reef',
-		description: 'Manage your Reef sign-in methods, Discord link and presence sharing.'
+		title: m.meta_settings_title(),
+		description: m.meta_settings_description()
 	}
 });

@@ -1,12 +1,13 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { acknowledgedNotice, notice } from '$lib/server/db/schema';
+import { httpError } from '$lib/types/errors';
 
 export const PUT: RequestHandler = async ({ locals, params }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const exists = await db
@@ -15,7 +16,7 @@ export const PUT: RequestHandler = async ({ locals, params }) => {
 		.where(eq(notice.id, params.id))
 		.get();
 	if (!exists) {
-		throw error(404, 'Notice not found');
+		throw httpError('notice_not_found');
 	}
 
 	await db

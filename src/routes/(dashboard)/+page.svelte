@@ -11,6 +11,7 @@
 	import type { NotificationOperation } from '$lib/types/notifications';
 	import type { PageProps } from './$types';
 	import { resolve } from '$app/paths';
+	import { m } from '$lib/paraglide/messages';
 
 	let { data }: PageProps = $props();
 
@@ -37,30 +38,24 @@
 
 	{#if featured}
 		{#if featured.operation.featuredImageUri?.medium}
-    		<a href="{resolve(`/notifications?pop=${featured.id}`)}">
-       			<picture>
-            <source
-              media="(min-width: 1024px)"
-              srcset={featured.operation.featuredImageUri.xlarge}
-            />
-            <source
-              media="(min-width: 768px)"
-              srcset={featured.operation.featuredImageUri.large}
-            />
-            <img
-              src={featured.operation.featuredImageUri.medium}
-              class="rounded-xl mb-4"
-              alt={featured.title}
-            />
-          </picture>
-    		</a>
+			<a href={resolve(`/notifications?pop=${featured.id}`)}>
+				<picture>
+					<source media="(min-width: 1024px)" srcset={featured.operation.featuredImageUri.xlarge} />
+					<source media="(min-width: 768px)" srcset={featured.operation.featuredImageUri.large} />
+					<img
+						src={featured.operation.featuredImageUri.medium}
+						class="mb-4 rounded-xl"
+						alt={featured.title}
+					/>
+				</picture>
+			</a>
 		{/if}
 	{/if}
-{:catch error}
-	<p>{error}</p>
+{:catch}
+	<p>{m.home_load_notifications_failed()}</p>
 {/await}
 
-<h1 class="text-xl font-bold">Friends</h1>
+<h1 class="text-xl font-bold">{m.home_header_friends()}</h1>
 <div class="grid">
 	{#await data.friends}
 		<div
@@ -83,14 +78,14 @@
 				<FriendItem {friend} {selectFriend} />
 			{/each}
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load friends: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.home_load_friends_failed()}</p>
 	{/await}
 </div>
 
 <hr class="border-0.5 my-4 border-gray-400/40" />
 
-<h1 class="mb-2 text-xl font-bold">Game Services</h1>
+<h1 class="mb-2 text-xl font-bold">{m.home_header_gws()}</h1>
 <div class="grid grid-cols-[minmax(0,1fr)]">
 	{#await data.webServices}
 		<div
@@ -106,14 +101,14 @@
 		<div class="col-start-1 row-start-1" in:fade={{ duration: 200 }}>
 			<GameServices services={webServices} />
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load game services: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.home_load_game_services_failed()}</p>
 	{/await}
 </div>
 
 <hr class="border-0.5 my-4 border-gray-400/40" />
 
-<h1 class="mb-2 text-xl font-bold">Media</h1>
+<h1 class="mb-2 text-xl font-bold">{m.home_header_media()}</h1>
 <div class="grid">
 	{#await data.media}
 		<div
@@ -140,7 +135,7 @@
 				</div>
 			{/each}
 		</div>
-	{:catch error}
-		<p class="col-start-1 row-start-1">Failed to load media: {error.message}</p>
+	{:catch}
+		<p class="col-start-1 row-start-1">{m.home_load_media_failed()}</p>
 	{/await}
 </div>

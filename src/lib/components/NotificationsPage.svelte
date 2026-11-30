@@ -7,6 +7,8 @@
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import type { CoralSvelteNotice, Notification } from '$lib/types/notifications';
 	import { page } from '$app/state';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	let {
 		notifications,
@@ -23,9 +25,20 @@
 		Other: Info
 	};
 
+	function categoryLabel(category: CoralSvelteNotice['category']): string {
+		const labels: Record<CoralSvelteNotice['category'], () => string> = {
+			News: m.notifications_category_news,
+			Update: m.notifications_category_update,
+			Maintenance: m.notifications_category_maintenance,
+			Other: m.notifications_category_other
+		};
+
+		return labels[category]();
+	}
+
 	function formatDate(value: number | Date): string {
 		const date = typeof value === 'number' ? new Date(value * 1000) : value;
-		return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+		return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(date);
 	}
 
 	let selectedTab = $state<'nso' | 'coralsvelte'>('nso');
@@ -59,11 +72,11 @@
 	});
 
 	$effect(() => {
-	    const pop = page.url.searchParams.get('pop');
+		const pop = page.url.searchParams.get('pop');
 
 		if (pop && notifications.find((n) => n.id == pop)) {
-		    selectedNotification = notifications.find((n) => n.id == pop);
-			modalOpen = true
+			selectedNotification = notifications.find((n) => n.id == pop);
+			modalOpen = true;
 		}
 	});
 
@@ -120,19 +133,19 @@
 
 <div class="w-full py-8 sm:py-10">
 	<header class="border-b border-base-300 pb-8">
-		<h1 class="mt-1 text-3xl font-bold sm:text-4xl">Notifications</h1>
-		<p class="mt-3 max-w-2xl opacity-70">Latest announcements and updates.</p>
+		<h1 class="mt-1 text-3xl font-bold sm:text-4xl">{m.notifications_title()}</h1>
+		<p class="mt-3 max-w-2xl opacity-70">{m.notifications_subtitle()}</p>
 	</header>
 
 	<div role="tablist" class="tabs tabs-box">
 		<button
 			class="tab w-1/2 {selectedTab === 'nso' ? 'tab-active' : ''}"
-			onclick={() => (selectedTab = 'nso')}>Nintendo Switch App</button
+			onclick={() => (selectedTab = 'nso')}>{m.notifications_tab_nso()}</button
 		>
 		<button
 			class="tab w-1/2 {selectedTab === 'coralsvelte' ? 'tab-active' : ''}"
 			onclick={() => (selectedTab = 'coralsvelte')}
-			>Reef
+			>{m.notifications_tab_reef()}
 		</button>
 	</div>
 
@@ -174,7 +187,7 @@
 			</div>
 		{:else}
 			<div class="mt-8 space-y-8">
-				<p class="opacity-65">No news items yet.</p>
+				<p class="opacity-65">{m.notifications_empty()}</p>
 			</div>
 		{/if}
 	{:else}
@@ -201,7 +214,7 @@
 								</time>
 							</div>
 							<div class="flex items-center justify-between gap-4">
-								<span class="text-xs opacity-60">{notice.category}</span>
+								<span class="text-xs opacity-60">{categoryLabel(notice.category)}</span>
 								<div
 									class="size-3 rounded-full {notice.requireAcknowledgement && !notice.acknowledged
 										? 'bg-blue-400'
@@ -214,7 +227,7 @@
 			</div>
 		{:else}
 			<div class="mt-8 space-y-8">
-				<p class="opacity-65">No news items yet.</p>
+				<p class="opacity-65">{m.notifications_empty()}</p>
 			</div>
 		{/if}
 	{/if}
@@ -233,7 +246,7 @@
 			{#if webviewSrc}
 				<iframe
 					src={webviewSrc}
-					title=""
+					title={m.notifications_embed_title()}
 					sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
 					class="mt-4 h-[70vh] w-full rounded-xl bg-base-100"
 				></iframe>
@@ -244,17 +257,17 @@
 				</article>
 			{/if}
 		{:else}
-			<p>Coming soon</p>
+			<p>{m.notifications_coming_soon()}</p>
 		{/if}
 
 		<div class="modal-action">
 			<form method="dialog">
-				<button class="btn">Close</button>
+				<button class="btn">{m.common_close()}</button>
 			</form>
 		</div>
 	</div>
 
 	<form method="dialog" class="modal-backdrop">
-		<button>close</button>
+		<button>{m.common_close()}</button>
 	</form>
 </dialog>

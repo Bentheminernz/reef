@@ -1,18 +1,20 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { CoralErrorResponse, CoralStatus } from 'nxapi/coral';
 import { getCoralApi, getCoralFriends } from '$lib/server/coral';
+import { httpError } from '$lib/types/errors';
 
 const FRIEND_CODE = /^\d{4}-\d{4}-\d{4}$/;
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const friendCode = url.searchParams.get('code') ?? '';
 
 	if (!FRIEND_CODE.test(friendCode)) {
-		throw error(400, 'Enter a valid friend code');
+		throw httpError('invalid_request');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -21,8 +23,16 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	try {
 		user = await coral.getUserByFriendCode(friendCode);
 	} catch (cause) {
+		if (
+			cause instanceof CoralErrorResponse &&
+			(cause.status === CoralStatus.USER_NOT_FOUND ||
+				cause.status === CoralStatus.RESOURCE_NOT_FOUND)
+		) {
+			throw httpError('friend_not_found');
+		}
+
 		console.error('Friend code lookup failed', cause);
-		throw error(404, 'No Nintendo Account found with that friend code');
+		throw httpError('znca_error');
 	}
 
 	let isFriend = false;

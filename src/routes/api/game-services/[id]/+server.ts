@@ -1,26 +1,55 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getCoralApi, getCoralWebServices, getGameWebServiceToken } from '$lib/server/coral';
 import { createGameWebviewSession } from '$lib/server/game-webview';
+import { isNsoCountry, isNsoLanguage } from '$lib/utils/nsoLocales';
+import { ERRORS, httpError } from '$lib/types/errors';
+import type { GameService } from '$lib/types/game-services';
 
 const SERVICE_ID = /^\d{1,16}$/;
 
 export const POST: RequestHandler = async ({ locals, params, request, url }) => {
-	if (!locals.nintendoAccount) throw error(401, 'Authentication required');
+	if (!locals.nintendoAccount) {
+		throw httpError('authentication_required');
+	}
 
 	const origin = request.headers.get('origin');
-	if (origin && origin !== url.origin) throw error(403, 'Cross-origin launch denied');
-	if (!SERVICE_ID.test(params.id)) throw error(400, 'Invalid game service ID');
+	if (origin && origin !== url.origin) {
+		throw httpError('gws_cross_origin');
+	}
+
+	if (!SERVICE_ID.test(params.id)) {
+		throw httpError('gws_invalid_id');
+	}
 
 	const serviceId = Number(params.id);
-	if (!Number.isSafeInteger(serviceId)) throw error(400, 'Invalid game service ID');
+	if (!Number.isSafeInteger(serviceId)) {
+		throw httpError('gws_invalid_id');
+	}
 
-	const requestBody = (await request.json().catch(() => ({}))) as { forceFresh?: boolean };
-	const coral = await getCoralApi(locals.nintendoAccount);
-	const services = await getCoralWebServices(locals.nintendoAccount, coral);
-	const service = services.find((item) => item.id === serviceId);
+	const requestBody = (await request.json().catch(() => ({}))) as {
+		forceFresh?: boolean;
+		country?: string;
+		language?: string;
+	};
 
-	if (!service) throw error(404, 'Game service is not available for this account');
+	let service: GameService | undefined;
+
+	try {
+		const coral = await getCoralApi(locals.nintendoAccount);
+		const services = await getCoralWebServices(locals.nintendoAccount, coral);
+		service = services.find((item) => item.id === serviceId);
+	} catch (cause) {
+		console.error('[GameServiceLaunch] Service lookup failed', {
+			serviceId,
+			error: cause instanceof Error ? cause.message : String(cause)
+		});
+		throw httpError('znca_error');
+	}
+
+	if (!service) {
+		throw httpError('gws_unavailable_for_na');
+	}
 
 	try {
 		await getGameWebServiceToken(
@@ -29,11 +58,17 @@ export const POST: RequestHandler = async ({ locals, params, request, url }) => 
 			requestBody.forceFresh === true
 		);
 		const user = locals.nintendoAccount.coralAuthData?.user;
+		const language = isNsoLanguage(requestBody.language)
+			? requestBody.language
+			: isNsoLanguage(user?.language)
+				? user.language
+				: 'en-GB';
+		const country = isNsoCountry(requestBody.country) ? requestBody.country : user?.country || 'GB';
 		const response = await createGameWebviewSession(
 			locals.nintendoAccount.id,
 			service,
-			user?.language || 'en-GB',
-			user?.country || 'GB'
+			language,
+			country
 		);
 
 		return json(response, {
@@ -53,6 +88,7 @@ export const POST: RequestHandler = async ({ locals, params, request, url }) => 
 		};
 		const upstreamStatus = Number(upstream.response?.status || 0);
 		const retryAfter = upstream.response?.headers?.get?.('retry-after');
+
 		console.error('[GameServiceLaunch] Token generation failed', {
 			serviceId,
 			error: cause instanceof Error ? cause.message : String(cause),
@@ -61,17 +97,11 @@ export const POST: RequestHandler = async ({ locals, params, request, url }) => 
 			providerError:
 				upstream.data?.error_message || upstream.data?.error_description || upstream.data?.error
 		});
-		const status = upstreamStatus === 429 ? 429 : 502;
+
+		const code = upstreamStatus === 429 ? 'gws_rate_limited' : 'gws_launch_failed';
 		const headers: Record<string, string> = { 'Cache-Control': 'private, no-store' };
 		if (retryAfter) headers['Retry-After'] = retryAfter;
-		return json(
-			{
-				message:
-					status === 429
-						? 'The nxapi service is rate-limited. Please wait before trying again.'
-						: 'Nintendo could not start this game service.'
-			},
-			{ status, headers }
-		);
+
+		return json({ message: code }, { status: ERRORS[code], headers });
 	}
 };

@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { SiteSettingsSummary } from '$lib/types/settings';
+	import { m } from '$lib/paraglide/messages';
 
 	let { adminSettings }: { adminSettings: SiteSettingsSummary | null } = $props();
 
@@ -17,12 +18,12 @@
 			saved = false;
 
 			if (result.type === 'error') {
-				message = String(result.error?.message ?? 'Something went wrong.');
+				message = String(result.error?.message ?? m.common_error_generic());
 				return;
 			}
 
 			if (result.type === 'failure') {
-				message = String(result.data?.message ?? 'Something went wrong.');
+				message = String(result.data?.message ?? m.common_error_generic());
 				return;
 			}
 
@@ -37,7 +38,7 @@
 
 <section aria-labelledby="admin-heading">
 	<header class="mb-3">
-		<h2 id="admin-heading" class="text-lg font-semibold">Admin</h2>
+		<h2 id="admin-heading" class="text-lg font-semibold">{m.settings_admin_title()}</h2>
 	</header>
 
 	<form method="POST" action="?/updateAdminSettings" use:enhance={submit}>
@@ -51,9 +52,9 @@
 
 			<label class="flex items-center gap-4 p-5">
 				<span class="min-w-0 flex-1">
-					<span class="block font-semibold">Allow new sign-ups</span>
+					<span class="block font-semibold">{m.settings_admin_signup_label()}</span>
 					<span class="mt-0.5 block text-sm opacity-65">
-						Let new Nintendo accounts create an account.
+						{m.settings_admin_signup_description()}
 					</span>
 				</span>
 
@@ -76,8 +77,10 @@
 
 			<label class="flex items-center gap-4 p-5">
 				<span class="min-w-0 flex-1">
-					<span class="block font-semibold">Allow Discord enrolments</span>
-					<span class="mt-0.5 block text-sm opacity-65">Let users enrol w/ dicord</span>
+					<span class="block font-semibold">{m.settings_admin_discord_label()}</span>
+					<span class="mt-0.5 block text-sm opacity-65">
+						{m.settings_admin_discord_description()}
+					</span>
 				</span>
 
 				<input
@@ -93,9 +96,9 @@
 
 			<label class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
 				<span class="min-w-0 flex-1">
-					<span class="block font-semibold">Discord enrolment limit</span>
+					<span class="block font-semibold">{m.settings_admin_limit_label()}</span>
 					<span class="mt-0.5 block text-sm opacity-65">
-						Maximum number of users that can be enrolled with Discord.
+						{m.settings_admin_limit_description()}
 					</span>
 				</span>
 
@@ -113,9 +116,9 @@
 
 			<label class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
 				<span class="min-w-0 flex-1">
-					<span class="block font-semibold">Discord invite link</span>
+					<span class="block font-semibold">{m.settings_admin_invite_label()}</span>
 					<span class="mt-0.5 block text-sm opacity-65">
-						Invite link shown to users to join the Discord server.
+						{m.settings_admin_invite_description()}
 					</span>
 				</span>
 
@@ -129,12 +132,14 @@
 		</div>
 
 		<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-			<button class="btn w-full btn-primary sm:w-auto" type="submit">Save</button>
+			<button class="btn w-full btn-primary sm:w-auto" type="submit"
+				>{m.settings_admin_save()}</button
+			>
 
 			{#if message}
 				<p aria-live="polite" class="text-sm text-error">{message}</p>
 			{:else if saved}
-				<p aria-live="polite" class="text-sm text-success">Admin settings saved.</p>
+				<p aria-live="polite" class="text-sm text-success">{m.settings_admin_saved()}</p>
 			{/if}
 		</div>
 	</form>

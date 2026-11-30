@@ -1,15 +1,20 @@
 import { verifyRegistrationResponse, type RegistrationResponseJSON } from '@simplewebauthn/server';
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { passkeys } from '$lib/server/db/schema';
 import { getOrigin, getRPID } from '$lib/server/webauthn';
+import { httpError } from '$lib/types/errors.js';
 
 export async function POST({ request, locals, cookies, url }) {
 	const account = locals.nintendoAccount;
-	if (!account) error(401, 'Authentication required');
+	if (!account) {
+		throw httpError('authentication_required');
+	}
 
 	const expectedChallenge = cookies.get('webauth_registration_challenge');
-	if (!expectedChallenge) error(400, 'Registration challenge expired');
+	if (!expectedChallenge) {
+		throw httpError('passkey_challenge_expired');
+	}
 	cookies.delete('webauth_registration_challenge', { path: '/' });
 
 	const response = (await request.json()) as RegistrationResponseJSON;
@@ -24,11 +29,11 @@ export async function POST({ request, locals, cookies, url }) {
 			requireUserVerification: true
 		});
 	} catch {
-		error(400, 'Passkey registration failed');
+		throw httpError('passkey_registration_failed');
 	}
 
 	if (!verification.verified || !verification.registrationInfo) {
-		error(400, 'Passkey registration failed');
+		throw httpError('passkey_registration_failed');
 	}
 
 	const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
@@ -46,7 +51,9 @@ export async function POST({ request, locals, cookies, url }) {
 		})
 		.onConflictDoNothing();
 
-	if (result.rowsAffected === 0) error(409, 'This passkey is already registered');
+	if (result.rowsAffected === 0) {
+		throw httpError('passkey_already_registered');
+	}
 
 	return json({ verified: true });
 }

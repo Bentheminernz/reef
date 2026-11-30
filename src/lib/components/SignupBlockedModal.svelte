@@ -4,6 +4,8 @@
 	import type { Friend_4 } from 'nxapi/coral';
 	import { timeAgo } from '$lib/utils/timeAgo';
 	import type { SignupBlockedReason } from '$lib/types/signup';
+	import { m } from '$lib/paraglide/messages';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 
 	let { reason = null, linked = false }: { reason?: SignupBlockedReason | null; linked?: boolean } =
 		$props();
@@ -31,13 +33,13 @@
 			const response = await fetch('/api/friends');
 
 			if (!response.ok) {
-				throw new Error(await errorMessage(response, 'Could not load your friends'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			const data = (await response.json()) as { friends: Friend_4[] };
 			friends = data.friends;
 		} catch (error) {
-			loadError = error instanceof Error ? error.message : 'Could not load your friends';
+			loadError = errorMessage(error);
 		} finally {
 			loading = false;
 		}
@@ -53,12 +55,15 @@
 			const response = await fetch(`/api/friends/${friend.nsaId}`, { method: 'DELETE' });
 
 			if (!response.ok) {
-				throw new Error(await errorMessage(response, 'Could not unfriend that user'));
+				throw await ReefError.fromResponse(response);
 			}
 
 			friends = friends?.filter((entry) => entry.nsaId !== friend.nsaId) ?? null;
 		} catch (error) {
-			actionError = error instanceof Error ? error.message : 'Could not unfriend that user';
+			actionError =
+				error instanceof Error && !(error instanceof ReefError)
+					? error.message
+					: errorMessage(error);
 		} finally {
 			unfriending = null;
 		}
@@ -75,13 +80,13 @@
 				const linkResponse = await fetch('/api/discord/generate-url');
 
 				if (!linkResponse.ok) {
-					throw new Error(await errorMessage(linkResponse, 'Could not start Discord linking.'));
+					throw await ReefError.fromResponse(linkResponse);
 				}
 
 				const { authoriseURL } = (await linkResponse.json()) as { authoriseURL?: string };
 
 				if (typeof authoriseURL !== 'string') {
-					throw new Error('Discord returned an invalid authorisation URL.');
+					throw new Error(m.signup_status_invalid_url());
 				}
 
 				window.location.href = authoriseURL;
@@ -94,19 +99,21 @@
 			if (!response.ok || data?.status !== 'complete') {
 				throw new Error(
 					data?.status === 'friend-limit'
-						? 'You still need to unfriend someone before continuing.'
+						? m.signup_status_friend_limit()
 						: data?.status === 'requests-disabled'
-							? 'Friend requests still seem to be disabled on your Nintendo account. Try again in a moment.'
+							? m.signup_status_requests_disabled()
 							: data?.status === 'no-capacity'
-								? 'Reef has no room for new Discord presence users right now. Try again later.'
-								: 'Could not add the system user right now. Try again in a moment.'
+								? m.signup_status_no_capacity()
+								: m.signup_status_failed()
 				);
 			}
 
 			await invalidateAll();
 		} catch (error) {
 			actionError =
-				error instanceof Error ? error.message : 'Could not complete sign-up right now.';
+				error instanceof Error && !(error instanceof ReefError)
+					? error.message
+					: errorMessage(error);
 		} finally {
 			retrying = false;
 		}
@@ -126,18 +133,15 @@
 			});
 
 			if (!response.ok) {
-				throw new Error(
-					await errorMessage(
-						response,
-						'Could not enable friend requests. You can also enable them on your Switch and try again.'
-					)
-				);
+				throw await ReefError.fromResponse(response);
 			}
 
 			await continueSignup();
 		} catch (error) {
 			actionError =
-				error instanceof Error ? error.message : 'Could not enable friend requests right now.';
+				error instanceof Error && !(error instanceof ReefError)
+					? error.message
+					: errorMessage(error);
 		} finally {
 			enabling = false;
 		}
@@ -147,17 +151,12 @@
 		const presence = friend.presence;
 
 		if (presence.state === 'OFFLINE') {
-			return `Offline · last seen ${timeAgo(presence.logoutAt)}`;
+			return m.signup_status_offline({ time: timeAgo(presence.logoutAt) });
 		}
 		if ('name' in presence.game) {
-			return `Online · ${presence.game.name}`;
+			return m.signup_status_online_game({ game: presence.game.name });
 		}
-		return 'Online';
-	}
-
-	async function errorMessage(response: Response, fallback: string) {
-		const body = (await response.json().catch(() => null)) as { message?: string } | null;
-		return body?.message ?? fallback;
+		return m.common_online();
 	}
 </script>
 
@@ -183,21 +182,21 @@
 						<CircleAlert class="size-6" aria-hidden="true" />
 					</div>
 					<div>
-						<h2 id="requests-disabled-title" class="text-lg font-bold">Turn on friend requests</h2>
-						<p class="text-xs opacity-65">Discord enrolment</p>
+						<h2 id="requests-disabled-title" class="text-lg font-bold">
+							{m.signup_requests_title()}
+						</h2>
+						<p class="text-xs opacity-65">{m.signup_enrolment_heading()}</p>
 					</div>
 				</div>
 
 				<p class="text-sm opacity-80">
-					Reef adds a system user to your friends list so your presence can be shown on Discord.
-					Your Nintendo account currently has friend requests turned off, so the system user can't
-					add you. We can turn them back on for you, or you can do it on your Switch.
+					{m.signup_requests_body()}
 				</p>
 			</header>
 
 			<div class="flex flex-col gap-2 px-5">
 				<div class="alert rounded text-sm alert-info">
-					<span>Friend requests are currently disabled on your Nintendo account.</span>
+					<span>{m.signup_requests_disabled_alert()}</span>
 				</div>
 			</div>
 
@@ -213,10 +212,10 @@
 					disabled={enabling || retrying}
 				>
 					{enabling
-						? 'Enabling friend requests…'
+						? m.signup_enabling_requests()
 						: retrying
-							? 'Adding system user…'
-							: 'Enable friend requests and try again'}
+							? m.signup_adding_system_user()
+							: m.signup_enable_requests_button()}
 				</button>
 
 				<button
@@ -225,7 +224,7 @@
 					onclick={continueSignup}
 					disabled={retrying}
 				>
-					I've enabled them on my Switch — try again
+					{m.signup_enabled_on_switch_button()}
 				</button>
 			</footer>
 		{:else if reason === 'friend-limit'}
@@ -237,15 +236,15 @@
 						<CircleAlert class="size-6" aria-hidden="true" />
 					</div>
 					<div>
-						<h2 id="friend-limit-title" class="text-lg font-bold">Make room for our system user</h2>
-						<p class="text-xs opacity-65">Discord enrolment</p>
+						<h2 id="friend-limit-title" class="text-lg font-bold">
+							{m.signup_friend_limit_title()}
+						</h2>
+						<p class="text-xs opacity-65">{m.signup_enrolment_heading()}</p>
 					</div>
 				</div>
 
 				<p class="text-sm opacity-80">
-					Reef adds a system user to your friends list so your presence can be shown on Discord.
-					You're at the 300-friend limit, so unfriend someone below (or on your Switch) to make
-					room.
+					{m.signup_friend_limit_body()}
 				</p>
 			</header>
 
@@ -257,10 +256,14 @@
 				{:else if loadError}
 					<div class="alert rounded text-sm alert-error">
 						<span>{loadError}</span>
-						<button class="btn btn-sm" type="button" onclick={loadFriends}>Try again</button>
+						<button class="btn btn-sm" type="button" onclick={loadFriends}
+							>{m.common_try_again()}</button
+						>
 					</div>
 				{:else if friends}
-					<p class="text-xs opacity-60">{friends.length}/300 friends · sorted by last online</p>
+					<p class="text-xs opacity-60">
+						{m.signup_friend_count({ count: friends.length })}
+					</p>
 
 					{#each friends as friend (friend.nsaId)}
 						<div class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-200 p-3">
@@ -283,7 +286,7 @@
 									type="button"
 									onclick={() => unfriend(friend)}
 								>
-									Unfriend
+									{m.signup_unfriend()}
 								</button>
 							{/if}
 						</div>
@@ -302,7 +305,7 @@
 					onclick={continueSignup}
 					disabled={retrying}
 				>
-					{retrying ? 'Adding system user…' : "I've made room — try again"}
+					{retrying ? m.signup_adding_system_user() : m.signup_made_room_button()}
 				</button>
 			</footer>
 		{:else}
@@ -315,16 +318,14 @@
 					</div>
 					<div>
 						<h2 id="enrolment-failed-title" class="text-lg font-bold">
-							{reason === 'no-capacity' ? 'No room right now' : "Couldn't add our system user"}
+							{reason === 'no-capacity' ? m.signup_no_capacity_title() : m.signup_failed_title()}
 						</h2>
-						<p class="text-xs opacity-65">Discord enrolment</p>
+						<p class="text-xs opacity-65">{m.signup_enrolment_heading()}</p>
 					</div>
 				</div>
 
 				<p class="text-sm opacity-80">
-					{reason === 'no-capacity'
-						? 'All of our system users are full right now. Please try again later.'
-						: "We couldn't add our system user to your friends list. Please try again in a moment."}
+					{reason === 'no-capacity' ? m.signup_no_capacity_body() : m.signup_failed_body()}
 				</p>
 			</header>
 
@@ -339,7 +340,7 @@
 					onclick={continueSignup}
 					disabled={retrying}
 				>
-					{retrying ? 'Adding system user…' : 'Try again'}
+					{retrying ? m.signup_adding_system_user() : m.signup_try_again()}
 				</button>
 			</footer>
 		{/if}

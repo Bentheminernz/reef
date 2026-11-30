@@ -1,11 +1,13 @@
 import { redirect } from '@sveltejs/kit';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { m } from '$lib/paraglide/messages';
 import type { LayoutServerLoad } from './$types';
 import {
 	getCoralApi,
 	getCoralFriends,
 	getCoralMedia,
 	getCoralNotifications,
+	getCoralShowPlayLog,
 	getCoralShowSelf,
 	getCoralWebServices
 } from '$lib/server/coral';
@@ -15,6 +17,7 @@ import {
 	acknowledgedNotice,
 	dataAccess,
 	discordLinks,
+	friendCodeData,
 	notice,
 	passkeys,
 	presenceSessions,
@@ -30,14 +33,11 @@ function parseStoredTimestamp(value: number | string): Date {
 	return new Date(typeof value === 'number' ? value * 1000 : value);
 }
 
-const DISCORD_LINK_ERROR_MESSAGES: Record<string, string> = {
-	'friend-limit':
-		"You're at Nintendo's 300-friend limit, so we couldn't add our system user. Remove a friend on your Switch, then link Discord again.",
-	'requests-disabled':
-		"Friend requests are turned off on your Nintendo account, so we couldn't add our system user. Turn them on, then link Discord again.",
-	'no-capacity':
-		'Reef has no room for new Discord presence users right now. Please try again later.',
-	unassigned: "We couldn't add our system user to your friends list. Please try again in a moment."
+const DISCORD_LINK_ERROR_MESSAGES: Record<string, () => string> = {
+	'friend-limit': m.settings_discord_link_error_friend_limit,
+	'requests-disabled': m.settings_discord_link_error_requests_disabled,
+	'no-capacity': m.settings_discord_link_error_no_capacity,
+	unassigned: m.settings_discord_link_error_unassigned
 };
 
 export const load = (async ({ locals, depends, isDataRequest, url }) => {
@@ -54,6 +54,7 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 	const media = getCoralMedia(locals.nintendoAccount, coral);
 	const webServices = getCoralWebServices(locals.nintendoAccount, coral);
 	const userInfo = getCoralShowSelf(locals.nintendoAccount, coral);
+	const userPlayLog = getCoralShowPlayLog(locals.nintendoAccount, coral);
 	const notifications = getCoralNotifications(locals.nintendoAccount, coral).then((items) =>
 		Promise.all(
 			items.map(async (notification): Promise<Notification> => {
@@ -67,7 +68,7 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 				};
 			})
 		)
-    );
+	);
 
 	const registeredPasskeys = await db
 		.select({
@@ -204,16 +205,17 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 		: null;
 
 	const deferredData = !isDataRequest
-		? { friends, media, webServices, userInfo, notifications }
-		: await Promise.all([friends, media, webServices, userInfo, notifications]).then(
-				([friends, media, webServices, userInfo, notifications]) => ({
+		? { friends, media, webServices, userInfo, notifications, userPlayLog }
+		: await Promise.all([friends, media, webServices, userInfo, notifications, userPlayLog]).then(
+				([friends, media, webServices, userInfo, notifications, userPlayLog]) => ({
 					friends,
 					media,
 					webServices,
 					userInfo,
-					notifications
+					notifications,
+					userPlayLog
 				}),
-				() => ({ friends, media, webServices, userInfo, notifications })
+				() => ({ friends, media, webServices, userInfo, notifications, userPlayLog })
 			);
 
 	const [{ count: totalLinks }] = await db.select({ count: count() }).from(discordLinks);
@@ -223,16 +225,23 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 
 	const discordErrorCode = url.searchParams.get('discordError');
 	const discordLinkError = discordErrorCode
-		? (DISCORD_LINK_ERROR_MESSAGES[discordErrorCode] ?? DISCORD_LINK_ERROR_MESSAGES.unassigned)
+		? (DISCORD_LINK_ERROR_MESSAGES[discordErrorCode] ?? DISCORD_LINK_ERROR_MESSAGES.unassigned)()
 		: null;
 
 	const currentUserPermissions = locals.nintendoAccount.currentUserPermissions;
+
+	const friendCode = await db
+		.select({ code: friendCodeData.friendCode, url: friendCodeData.friendCodeURL })
+		.from(friendCodeData)
+		.where(eq(friendCodeData.nintendoAccountId, locals.nintendoAccount.id))
+		.get();
 
 	return {
 		...deferredData,
 		signupBlocked:
 			(locals.nintendoAccount.botFriendshipBlocked ?? false) &&
 			locals.nintendoAccount.botFriendshipBlockedReason !== 'no-capacity',
+		friendCodeData: friendCode,
 		signupBlockedReason: locals.nintendoAccount.botFriendshipBlockedReason ?? null,
 		passkeys: registeredPasskeys,
 		discordLink: linkedDiscordAccount,

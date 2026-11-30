@@ -1,8 +1,9 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { nintendoAccount } from '$lib/server/db/schema';
+import { httpError } from '$lib/types/errors';
 
 interface PermissionRule {
 	values: readonly string[] | null;
@@ -19,7 +20,7 @@ interface PermissionRequest {
 
 export const PUT: RequestHandler = async ({ locals, request }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const user = locals.nintendoAccount;
@@ -28,7 +29,7 @@ export const PUT: RequestHandler = async ({ locals, request }) => {
 
 	if (rule == null) {
 		console.error('Invalid Reef permission type (%s) for user %s', body.type, user.id);
-		throw error(400, 'Invalid permission type');
+		throw httpError('invalid_request');
 	}
 
 	const valid =
@@ -38,7 +39,7 @@ export const PUT: RequestHandler = async ({ locals, request }) => {
 
 	if (!valid) {
 		console.error('Invalid Reef permission value (%s) for user %s', String(body.value), user.id);
-		throw error(400, 'Invalid permission value');
+		throw httpError('invalid_request');
 	}
 
 	try {
@@ -57,7 +58,7 @@ export const PUT: RequestHandler = async ({ locals, request }) => {
 		}
 	} catch (cause) {
 		console.error('Reef permission update failed for user %s', user.id, cause);
-		throw error(500, 'Could not update permission');
+		throw httpError('unknown');
 	}
 
 	return json({

@@ -1,9 +1,10 @@
+import { m } from '$lib/paraglide/messages';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = ({ data }) => ({
 	meta: {
-		title: 'Accept Privacy Policy · Reef',
-		description: 'Accept the Reef privacy policy to continue using Reef.'
+		title: m.meta_accept_privacy_title(),
+		description: m.meta_accept_privacy_description()
 	},
 	...data
 });

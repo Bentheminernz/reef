@@ -1,5 +1,7 @@
 <script lang="ts">
 	import PolicyDocument from '$lib/components/PolicyDocument.svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { errorMessage } from '$lib/types/errors';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -9,9 +11,9 @@
 
 <div class="mx-auto flex max-w-3xl flex-col gap-4">
 	<header class="flex flex-col gap-1">
-		<h1 class="text-2xl font-bold">Updated Privacy Policy</h1>
+		<h1 class="text-2xl font-bold">{m.updated_privacy_policy_title()}</h1>
 		<p class="text-sm opacity-65">
-			Please review and accept the Privacy Policy to continue using Reef.
+			{m.updated_privacy_policy_subtitle()}
 		</p>
 	</header>
 
@@ -36,20 +38,20 @@
 					bind:checked={agreed}
 				/>
 				<span class="text-sm">
-					I have read and agree to the Privacy Policy, version {data.version}.
+					{m.updated_privacy_policy_agree({ version: data.version })}
 				</span>
 			</label>
 
 			{#if form?.message}
-				<p class="mt-3 text-sm text-error" aria-live="polite">{form.message}</p>
+				<p class="mt-3 text-sm text-error" aria-live="polite">{errorMessage(form.message)}</p>
 			{/if}
 
 			<div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
 				<button class="btn btn-ghost" type="submit" formaction="?/decline">
-					Decline and sign out
+					{m.updated_privacy_policy_button_decline()}
 				</button>
 				<button class="btn btn-primary" type="submit" formaction="?/accept" disabled={!agreed}>
-					Accept and continue
+					{m.updated_privacy_policy_button_agree()}
 				</button>
 			</div>
 		</form>

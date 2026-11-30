@@ -1,16 +1,17 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getCoralApi } from '$lib/server/coral';
+import { httpError } from '$lib/types/errors';
 
 const NSA_ID = /^[0-9a-f]{16}$/i;
 
 export const POST: RequestHandler = async ({ locals, params }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	if (!NSA_ID.test(params.nsaId)) {
-		throw error(400, 'Invalid friend ID');
+		throw httpError('invalid_request');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -19,7 +20,7 @@ export const POST: RequestHandler = async ({ locals, params }) => {
 		await coral.sendFriendRequest(params.nsaId);
 	} catch (cause) {
 		console.error('Friend request failed', cause);
-		throw error(400, 'Could not send the friend request');
+		throw httpError('znca_error');
 	}
 
 	return json({ sent: true });

@@ -3,7 +3,53 @@
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, tick } from 'svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { errorMessage, ReefError } from '$lib/types/errors';
 	import type { GameService, GameServiceSession } from '$lib/types/game-services';
+	import {
+		isNsoCountry,
+		isNsoLanguage,
+		NSO_COUNTRY_GROUPS,
+		NSO_LANGUAGES,
+		type NsoCountryGroupId,
+		type NsoLanguage
+	} from '$lib/utils/nsoLocales';
+
+	const BASE_NSO_LANGUAGES: Record<string, NsoLanguage> = {
+		de: 'de-DE',
+		en: 'en-GB',
+		es: 'es-ES',
+		fr: 'fr-FR',
+		it: 'it-IT',
+		ja: 'ja-JP',
+		ko: 'ko-KR',
+		nl: 'nl-NL',
+		ru: 'ru-RU',
+		zh: 'zh-CN'
+	};
+
+	function browserLocaleTags(): readonly string[] {
+		return typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]);
+	}
+
+	function defaultLanguage(): NsoLanguage {
+		const tags = browserLocaleTags();
+		for (const tag of tags) if (isNsoLanguage(tag)) return tag;
+		for (const tag of tags) {
+			const language = BASE_NSO_LANGUAGES[tag.split('-')[0].toLowerCase()];
+			if (language) return language;
+		}
+		return 'en-GB';
+	}
+
+	function defaultCountry(): string {
+		for (const tag of browserLocaleTags()) {
+			const region = tag.split('-').at(-1);
+			if (isNsoCountry(region)) return region;
+		}
+		return 'GB';
+	}
 
 	interface Props {
 		services: GameService[];
@@ -17,6 +63,8 @@
 	let launchError = $state('');
 	let requestedServiceError = $state('');
 	let phase = $state<'idle' | 'connecting' | 'loading' | 'active'>('idle');
+	let selectedCountry = $state(defaultCountry());
+	let selectedLanguage = $state<NsoLanguage>(defaultLanguage());
 	let launchEpoch = 0;
 	let controller: AbortController | null = null;
 	let loadingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -37,9 +85,7 @@
 
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			replaceState(url, page.state);
-			requestedServiceError = service
-				? ''
-				: 'This game service is not available for your Nintendo Account.';
+			requestedServiceError = service ? '' : m.home_game_service_unavailable();
 			if (service) void launchService(service);
 		});
 
@@ -135,16 +181,20 @@
 		if (webviewSession) void closeLocalSession(webviewSession.sessionId);
 	});
 
-	async function launchService(service: GameService) {
-		if (phase !== 'idle') return;
+	async function launchService(service: GameService, restart = false) {
+		if (!restart && phase !== 'idle') return;
 
+		const previousSessionId = webviewSession?.sessionId;
 		const epoch = ++launchEpoch;
+		controller?.abort();
 		controller = new AbortController();
 		activeService = service;
 		webviewSession = null;
 		frameUrl = '';
 		launchError = '';
 		phase = 'connecting';
+
+		if (previousSessionId) void closeLocalSession(previousSessionId);
 
 		try {
 			const session = await requestLocalSession(service.id, false, controller.signal);
@@ -155,7 +205,7 @@
 
 			const webviewUrl = new URL(session.webviewUrl, window.location.origin);
 			if (webviewUrl.origin !== window.location.origin || !session.sessionId) {
-				throw new Error('The local WebView returned an invalid session.');
+				throw new Error(m.game_services_invalid_session());
 			}
 
 			webviewSession = session;
@@ -164,7 +214,11 @@
 		} catch (cause) {
 			if (epoch !== launchEpoch || controller?.signal.aborted) return;
 			launchError =
-				cause instanceof Error ? cause.message : 'The game service could not be opened.';
+				cause instanceof ReefError
+					? errorMessage(cause)
+					: cause instanceof Error
+						? cause.message
+						: m.common_error_generic();
 			phase = 'idle';
 		}
 	}
@@ -174,13 +228,13 @@
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 			signal,
-			body: JSON.stringify({ forceFresh })
+			body: JSON.stringify({ forceFresh, country: selectedCountry, language: selectedLanguage })
 		});
 
-		if (!response.ok)
-			throw new Error(
-				await responseMessage(response, 'Nintendo could not start this game service.')
-			);
+		if (!response.ok) {
+			throw await ReefError.fromResponse(response);
+		}
+
 		return (await response.json()) as GameServiceSession;
 	}
 
@@ -201,14 +255,20 @@
 							signal
 						}
 					);
-					if (!response.ok) throw new Error('The local WebView could not renew its token.');
+					if (!response.ok) {
+						throw await ReefError.fromResponse(response);
+					}
+
 					const data = (await response.json()) as { token?: string };
 					return webviewSession?.sessionId === sessionId && !signal.aborted
 						? data.token || null
 						: null;
 				} catch (cause) {
 					if (!signal.aborted && webviewSession?.sessionId === sessionId) {
-						console.error('[GameService] Token renewal failed', cause);
+						console.error(
+							'[GameService] Token renewal failed',
+							cause instanceof ReefError ? errorMessage(cause) : cause
+						);
 					}
 					return null;
 				} finally {
@@ -279,16 +339,44 @@
 		}
 	}
 
-	async function responseMessage(response: Response, fallback: string) {
+	function changeCountry(country: string) {
+		if (country === selectedCountry) return;
+		selectedCountry = country;
+		if (activeService) void launchService(activeService, true);
+	}
+
+	function changeLanguage(language: NsoLanguage) {
+		if (language === selectedLanguage) return;
+		selectedLanguage = language;
+		if (activeService) void launchService(activeService, true);
+	}
+
+	function countryGroupName(id: NsoCountryGroupId): string {
+		switch (id) {
+			case 'americas':
+				return m.game_services_region_americas();
+			case 'europe':
+				return m.game_services_region_europe();
+			case 'oceania':
+				return m.game_services_region_oceania();
+			case 'asia':
+				return m.game_services_region_asia();
+		}
+	}
+
+	function countryDisplayName(code: string): string {
 		try {
-			const body = await response.json();
-			return typeof body?.message === 'string'
-				? body.message
-				: typeof body?.error === 'string'
-					? body.error
-					: fallback;
+			return new Intl.DisplayNames([getLocale() ?? 'en'], { type: 'region' }).of(code) ?? code;
 		} catch {
-			return fallback;
+			return code;
+		}
+	}
+
+	function languageDisplayName(code: NsoLanguage): string {
+		try {
+			return new Intl.DisplayNames([getLocale() ?? 'en'], { type: 'language' }).of(code) ?? code;
+		} catch {
+			return code;
 		}
 	}
 </script>
@@ -299,7 +387,7 @@
 
 {#if services.length === 0}
 	<p class="rounded-xl bg-base-200 p-4 text-sm text-base-content/70">
-		No game services are available for this Nintendo Account.
+		{m.game_services_none()}
 	</p>
 {:else}
 	<div class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
@@ -309,7 +397,7 @@
 				class="group w-32 shrink-0 snap-start text-left disabled:cursor-not-allowed disabled:opacity-55 lg:w-48 xl:w-64"
 				disabled={phase !== 'idle'}
 				onclick={() => launchService(service)}
-				aria-label={`Open ${service.name}`}
+				aria-label={m.game_services_open({ name: service.name })}
 			>
 				<img
 					src={service.imageUri}
@@ -338,7 +426,7 @@
 				type="button"
 				class="btn btn-circle btn-ghost btn-sm"
 				onclick={closeService}
-				aria-label="Close game service"
+				aria-label={m.game_services_close_label()}
 			>
 				<svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
 					<path fill="currentColor" d="m15.4 18-6-6 6-6L14 4.6 6.6 12l7.4 7.4z" />
@@ -346,6 +434,30 @@
 			</button>
 			<img src={activeService.imageUri} alt="" class="size-9 rounded-lg object-cover" />
 			<strong class="min-w-0 flex-1 truncate">{activeService.name}</strong>
+			<select
+				class="select max-w-24 shrink-0 select-sm sm:max-w-28"
+				aria-label={m.game_services_language_label()}
+				value={selectedLanguage}
+				onchange={(event) => changeLanguage(event.currentTarget.value as NsoLanguage)}
+			>
+				{#each NSO_LANGUAGES as code (code)}
+					<option value={code}>{languageDisplayName(code)}</option>
+				{/each}
+			</select>
+			<select
+				class="select max-w-24 shrink-0 select-sm sm:max-w-32"
+				aria-label={m.game_services_country_label()}
+				value={selectedCountry}
+				onchange={(event) => changeCountry(event.currentTarget.value)}
+			>
+				{#each NSO_COUNTRY_GROUPS as group (group.id)}
+					<optgroup label={countryGroupName(group.id)}>
+						{#each group.countries as code (code)}
+							<option value={code}>{countryDisplayName(code)}</option>
+						{/each}
+					</optgroup>
+				{/each}
+			</select>
 			{#if phase === 'active'}
 				<button
 					type="button"
@@ -354,7 +466,7 @@
 						if (frameUrl)
 							frameUrl = `${frameUrl}${frameUrl.includes('?') ? '&' : '?'}reload=${Date.now()}`;
 					}}
-					aria-label="Reload game service"
+					aria-label={m.game_services_reload_label()}
 				>
 					<svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
 						<path
@@ -388,7 +500,9 @@
 						/>
 						<span class="loading loading-lg loading-spinner text-error" aria-hidden="true"></span>
 						<strong
-							>{phase === 'connecting' ? 'Connecting to Nintendo…' : 'Loading service…'}</strong
+							>{phase === 'connecting'
+								? m.game_services_connecting()
+								: m.game_services_loading()}</strong
 						>
 					</div>
 				</div>
@@ -397,14 +511,16 @@
 			{#if launchError}
 				<div class="absolute inset-0 grid place-items-center bg-base-100 p-6">
 					<div class="max-w-sm text-center">
-						<h2 class="text-xl font-bold">Could not open {activeService.name}</h2>
+						<h2 class="text-xl font-bold">
+							{m.game_services_open_failed_title({ name: activeService.name })}
+						</h2>
 						<p class="mt-2 text-base-content/70">{launchError}</p>
 						<div class="mt-5 flex justify-center gap-3">
-							<button type="button" class="btn" onclick={closeService}>Close</button>
+							<button type="button" class="btn" onclick={closeService}>{m.common_close()}</button>
 							<button
 								type="button"
 								class="btn btn-error"
-								onclick={() => launchService(activeService!)}>Try again</button
+								onclick={() => launchService(activeService!)}>{m.common_try_again()}</button
 							>
 						</div>
 					</div>

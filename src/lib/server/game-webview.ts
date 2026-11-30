@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, lt } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
+import { m } from '$lib/paraglide/messages';
 import { db } from '$lib/server/db';
 import {
 	gameWebServiceTokens,
@@ -35,6 +36,7 @@ export async function createGameWebviewSession(
 	country: string
 ): Promise<GameServiceSession> {
 	const initialUrl = new URL(service.uri);
+	console.log(initialUrl);
 	if (!isStrictNintendoUrl(initialUrl)) throw new Error('Nintendo service URL is not allowed');
 
 	const id = randomUUID();
@@ -106,7 +108,7 @@ export async function proxyGameWebviewRequest(
 	restPath = ''
 ): Promise<Response> {
 	const session = await getGameWebviewSession(accountId, sessionId);
-	if (!session) return new Response('Game-service session expired.', { status: 401 });
+	if (!session) return new Response(m.game_service_session_expired(), { status: 401 });
 
 	const requestUrl = new URL(request.url);
 	const explicitUrl = restPath ? null : requestUrl.searchParams.get('url');
@@ -129,11 +131,11 @@ export async function proxyGameWebviewRequest(
 			targetUrl = new URL(`${path}${requestUrl.search}`, base);
 		}
 	} catch {
-		return new Response('Invalid game-service URL.', { status: 400 });
+		return new Response(m.game_service_invalid_url(), { status: 400 });
 	}
 
 	if (!isAllowedServiceUrl(session, targetUrl, request.method)) {
-		return new Response('Game-service destination is not allowed.', { status: 403 });
+		return new Response(m.game_service_destination_not_allowed(), { status: 403 });
 	}
 
 	const token = await db
@@ -147,7 +149,7 @@ export async function proxyGameWebviewRequest(
 		)
 		.get();
 	if (!token || token.expiresAt.getTime() <= Date.now()) {
-		return new Response('Game-service token expired.', { status: 401 });
+		return new Response(m.game_service_token_expired(), { status: 401 });
 	}
 
 	const cookieJar = new CookieJar(session.cookies);
@@ -178,7 +180,7 @@ export async function proxyGameWebviewRequest(
 			path: targetUrl.pathname,
 			error: cause instanceof Error ? cause.message : String(cause)
 		});
-		return new Response('Nintendo game service is unavailable.', { status: 502 });
+		return new Response(m.game_service_unavailable(), { status: 502 });
 	}
 
 	if (isNookLink(session) && targetUrl.pathname.startsWith('/api/sd/v1/')) {

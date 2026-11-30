@@ -1,9 +1,10 @@
+import { m } from '$lib/paraglide/messages';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = ({ data }) => ({
 	meta: {
-		title: 'Privacy Policy · Reef',
-		description: 'How Reef handles your data, Nintendo Account and Discord information.'
+		title: m.meta_privacy_title(),
+		description: m.meta_privacy_description()
 	},
 	...data
 });

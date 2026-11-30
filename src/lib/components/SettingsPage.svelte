@@ -5,9 +5,12 @@
 	import DiscordSettings from '$lib/components/DiscordSettings.svelte';
 	import PasskeySettings from '$lib/components/PasskeySettings.svelte';
 	import PrivacySettings from '$lib/components/PrivacySettings.svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import type {
 		DataAccessLogSummary,
 		DiscordLinkSummary,
+		FriendCodeSummary,
 		PasskeySummary,
 		PresenceSessionSummary,
 		SiteSettingsSummary,
@@ -15,8 +18,11 @@
 		VisibleSystemBotInfo
 	} from '$lib/types/settings';
 	import { appInfo } from '$lib/version';
+	import type { UserPlayLog } from 'nxapi/coral';
 
 	let {
+		friendCode,
+		userPlayLog,
 		passkeys,
 		discordLink,
 		presenceSession,
@@ -30,6 +36,8 @@
 		systemBotCapacityAvailable,
 		discordLinkError = null
 	}: {
+		friendCode?: FriendCodeSummary;
+		userPlayLog: UserPlayLog | Promise<UserPlayLog>;
 		passkeys: PasskeySummary[];
 		discordLink?: DiscordLinkSummary;
 		presenceSession?: PresenceSessionSummary;
@@ -56,9 +64,8 @@
 </script>
 
 <div class="w-full py-8 sm:py-10">
-	<header class="border-b border-base-300 pb-8">
-		<h1 class="mt-1 text-3xl font-bold sm:text-4xl">Settings</h1>
-		<p class="mt-3 max-w-2xl opacity-70">Manage sign-in methods and your current session.</p>
+	<header class="border-b border-base-300/40 pb-2">
+		<h1 class="mt-1 text-3xl font-bold sm:text-4xl">{m.settings_page_title()}</h1>
 	</header>
 
 	<div class="mt-8 space-y-8">
@@ -74,7 +81,7 @@
 		/>
 		<PrivacySettings {userPermissions} />
 		<DataAccessLogsSettings {dataAccessLogs} />
-		<AccountSettings {visibleSystemBotInfo} />
+		<AccountSettings {visibleSystemBotInfo} {friendCode} {userPlayLog} />
 		{#if isAdmin}
 			<AdminSettings {adminSettings} />
 		{/if}
@@ -82,7 +89,7 @@
 
 	<div class="mt-8">
 		<p class="text-xs opacity-65">
-			{appInfo.commit} - {new Date(appInfo.buildTime).toLocaleString('en-NZ', {
+			{appInfo.commit} - {new Intl.DateTimeFormat(getLocale(), {
 				timeZone: 'Pacific/Auckland',
 				day: 'numeric',
 				month: 'short',
@@ -90,24 +97,28 @@
 				hour: 'numeric',
 				minute: '2-digit',
 				timeZoneName: 'short'
-			})}
+			}).format(new Date(appInfo.buildTime))}
 			<br /><br />
-			Made with 💛 by Ben
+			{m.settings_page_made_by()}
 			<br /><br />
-			Big thanks to dootskyre for creating the Reef icon, and for all her feedback. Check her out on
+			{m.settings_page_icon_thanks()}
 			<a href="https://bsky.app/profile/dootsky.re" target="_blank" class="link link-primary"
 				>Bluesky</a
 			>.
 			<br /><br />
-			And Ellie (alongside other nxapi contributors) for nxapi and nxapi-auth! Without her hard work none of this would be possible
+			{m.settings_page_nxapi_thanks()}
 			<br /><br />
-			And of course, thanks to my
+			{m.settings_page_sponsor_thanks()}
 			<a href="https://github.com/sponsors/bentheminernz" target="_blank" class="link"
 				>GitHub Sponsors</a
 			>: {supporters.join(', ')}
 			<br /><br />
 			<span class="flex flex-row gap-2 align-middle">
-				<a aria-label="Twitter Link" href="https://twitter.com/idocode01" target="_blank">
+				<a
+					aria-label={m.settings_page_social_twitter()}
+					href="https://twitter.com/idocode01"
+					target="_blank"
+				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="24"
@@ -123,7 +134,7 @@
 				</a>
 
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a aria-label="Discord Invite" href={discordInviteLink} target="_blank">
+				<a aria-label={m.settings_page_social_discord()} href={discordInviteLink} target="_blank">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="24"
@@ -138,7 +149,11 @@
 					</svg>
 				</a>
 
-				<a aria-label="GitHub" href="https://github.com/bentheminernz" target="_blank">
+				<a
+					aria-label={m.settings_page_social_github()}
+					href="https://github.com/bentheminernz"
+					target="_blank"
+				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="24"
@@ -155,7 +170,7 @@
 
 				<a
 					class="transition-colors duration-150 hover:text-red-700"
-					aria-label="GitHub Sponsor"
+					aria-label={m.settings_page_social_sponsor()}
 					href="https://github.com/sponsors/bentheminernz"
 					target="_blank"
 				>

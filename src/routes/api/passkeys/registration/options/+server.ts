@@ -1,14 +1,17 @@
 import { generateRegistrationOptions } from '@simplewebauthn/server';
 import { getRPID, rpName } from '$lib/server/webauthn';
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
 import { eq } from 'drizzle-orm';
 import { passkeys } from '$lib/server/db/schema.js';
 import type { CoralAuthData } from 'nxapi/coral';
 import { dev } from '$app/environment';
+import { httpError } from '$lib/types/errors.js';
 
 export async function POST({ locals, cookies, url }) {
-	if (!locals.nintendoAccount) error(401, 'Authentication required');
+	if (!locals.nintendoAccount) {
+		throw httpError('authentication_required');
+	}
 	const account = locals.nintendoAccount;
 
 	const existingCreds = await db.query.passkeys.findMany({

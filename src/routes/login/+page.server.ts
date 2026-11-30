@@ -5,24 +5,14 @@ import {
 	type NintendoAccountSessionToken
 } from 'nxapi/nintendo-account';
 import type { PageServerLoad, Actions } from './$types';
-import {
-	loginWithSessionToken,
-	systemBotHasRoom,
-	SignUpDisabledError,
-	NintendoSwitchNotLinkedError
-} from '$lib/server/utils/NintendoAuth';
+import { loginWithSessionToken, systemBotHasRoom } from '$lib/server/utils/NintendoAuth';
 import { createSession } from '$lib/server/session';
 import { dev } from '$app/environment';
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { count, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { nintendoAccount, siteSetting, systemBotUser } from '$lib/server/db/schema';
-
-const NINTENDO_LINK_ERROR =
-	'That link could not be used. Open the Nintendo sign-in page again and copy a new link.';
-
-const INVALID_LINK_ERROR =
-	"That doesn't look like a Nintendo authorisation link. Open the Nintendo sign-in page, copy the full link, and paste it again.";
+import { failWith, ReefError } from '$lib/types/errors';
 
 function parseRedirectLink(redirectUri: string): URLSearchParams | null {
 	try {
@@ -91,18 +81,16 @@ export const actions: Actions = {
 
 		const params = parseRedirectLink(redirectUri);
 
-		const failWithLink = (message: string) => fail(400, { message, redirectUri });
-
 		if (!authoriseUrl || !state || !verifier) {
-			return failWithLink(NINTENDO_LINK_ERROR);
+			return failWith('nintendo_link', { redirectUri });
 		}
 
 		if (!params) {
-			return failWithLink(INVALID_LINK_ERROR);
+			return failWith('invalid_link', { redirectUri });
 		}
 
 		if (params.get('state') !== state) {
-			return failWithLink(NINTENDO_LINK_ERROR);
+			return failWith('nintendo_link', { redirectUri });
 		}
 
 		let naSession: NintendoAccountSessionToken;
@@ -116,11 +104,11 @@ export const actions: Actions = {
 			naSession = await authenticator.getSessionToken(params);
 		} catch (error) {
 			if (isExpectedLoginError(error)) {
-				return failWithLink(NINTENDO_LINK_ERROR);
+				return failWith('nintendo_link', { redirectUri });
 			}
 
 			console.error('Nintendo sign-in exchange failed', error);
-			return failWithLink(NINTENDO_LINK_ERROR);
+			return failWith('nintendo_link', { redirectUri });
 		}
 
 		try {
@@ -134,22 +122,12 @@ export const actions: Actions = {
 				path: '/'
 			});
 		} catch (error) {
-			if (error instanceof SignUpDisabledError) {
-				return fail(403, {
-					message: 'Sign ups are currently closed. Existing accounts can still sign in.',
-					redirectUri
-				});
-			}
-
-			if (error instanceof NintendoSwitchNotLinkedError) {
-				return fail(403, {
-					message: error.message,
-					redirectUri
-				});
+			if (error instanceof ReefError) {
+				return failWith(error.code, { redirectUri });
 			}
 
 			console.error('Nintendo sign-in failed', error);
-			return failWithLink(NINTENDO_LINK_ERROR);
+			return failWith('nintendo_link', { redirectUri });
 		}
 
 		return redirect(302, '/');

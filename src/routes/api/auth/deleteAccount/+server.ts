@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { decodeJwt } from 'jose';
 import { NintendoAccountSessionAuthorisationCoral } from 'nxapi/coral';
@@ -8,10 +8,11 @@ import { removeBotFriendship } from '$lib/server/utils/NintendoAuth';
 import { db } from '$lib/server/db';
 import { discordLinks, nintendoAccount, sessions } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
+import { httpError } from '$lib/types/errors';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const authenticator = NintendoAccountSessionAuthorisationCoral.create();
@@ -25,7 +26,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 export const POST: RequestHandler = async ({ locals, request, cookies }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 	const user = locals.nintendoAccount;
 
@@ -42,7 +43,7 @@ export const POST: RequestHandler = async ({ locals, request, cookies }) => {
 		typeof state !== 'string' ||
 		typeof verifier !== 'string'
 	) {
-		throw error(400, 'Invalid request');
+		throw httpError('invalid_request');
 	}
 
 	let sessionToken: string;
@@ -58,11 +59,11 @@ export const POST: RequestHandler = async ({ locals, request, cookies }) => {
 		sessionToken = result.session_token;
 	} catch (cause) {
 		console.warn('[deleteAccount] Verification failed', cause);
-		throw error(400, 'Invalid Session Token');
+		throw httpError('invalid_request');
 	}
 
 	if (decodeJwt(sessionToken).sub !== user.naId) {
-		throw error(403, 'Invalid Session Token');
+		throw httpError('invalid_request');
 	}
 
 	const discordLink = await db
@@ -83,7 +84,7 @@ export const POST: RequestHandler = async ({ locals, request, cookies }) => {
 	const unfriended = await removeBotFriendship(user);
 
 	if (!unfriended) {
-		throw error(502, 'Could not remove the system bot friendship. Please try again.');
+		throw httpError('znca_error');
 	}
 
 	await db.transaction(async (tx) => {

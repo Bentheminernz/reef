@@ -1,14 +1,15 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { endDiscordHeadlessSession, revokeDiscordAuth } from '$lib/server/utils/DiscordAuth';
 import { removeBotFriendship } from '$lib/server/utils/NintendoAuth';
 import { db } from '$lib/server/db';
 import { discordLinks, presenceSessions } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
+import { httpError } from '$lib/types/errors';
 
 const handle: RequestHandler = async ({ locals }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	const user = locals.nintendoAccount;
@@ -21,7 +22,7 @@ const handle: RequestHandler = async ({ locals }) => {
 		.get();
 
 	if (discordLink == null) {
-		throw error(400, 'No Discord account is linked.');
+		throw httpError('discord_not_linked');
 	}
 
 	try {
@@ -34,7 +35,7 @@ const handle: RequestHandler = async ({ locals }) => {
 		await revokeDiscordAuth(discordLink.id);
 	} catch (cause) {
 		console.error('[discord/revoke] Failed to revoke Discord authorisation', cause);
-		throw error(502, 'Could not revoke Discord access. Please try again.');
+		throw httpError('discord_error_generic');
 	}
 
 	await db.transaction(async (tx) => {

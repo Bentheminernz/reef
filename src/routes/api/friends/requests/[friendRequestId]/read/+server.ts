@@ -1,16 +1,17 @@
-import { error, json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { clearNotificationsCache, getCoralApi } from '$lib/server/coral';
+import { httpError } from '$lib/types/errors';
 
 const FRIEND_REQUEST_ID = /^[0-9a-f]{16}$/i;
 
 export const PUT: RequestHandler = async ({ locals, params }) => {
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required');
+		throw httpError('authentication_required');
 	}
 
 	if (!FRIEND_REQUEST_ID.test(params.friendRequestId)) {
-		throw error(400, 'Invalid friend request ID');
+		throw httpError('invalid_request');
 	}
 
 	const coral = await getCoralApi(locals.nintendoAccount);
@@ -20,7 +21,7 @@ export const PUT: RequestHandler = async ({ locals, params }) => {
 		clearNotificationsCache(locals.nintendoAccount.id);
 	} catch (cause) {
 		console.error('Friend request mark-read failed', cause);
-		throw error(400, 'Could not mark the friend request as read');
+		throw httpError('znca_error');
 	}
 
 	return json({ success: true });

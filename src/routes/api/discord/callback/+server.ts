@@ -3,7 +3,8 @@ import { db } from '$lib/server/db/index.js';
 import { discordLinks, presenceSessions, siteSetting } from '$lib/server/db/schema.js';
 import { exchangeCallbackCode, fetchDiscordUser } from '$lib/server/utils/DiscordAuth.js';
 import { ensureBotFriendship, hasSystemBotCapacity } from '$lib/server/utils/NintendoAuth.js';
-import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
+import { httpError } from '$lib/types/errors.js';
+import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { count, eq } from 'drizzle-orm';
 
 export async function GET({ locals, cookies, url }) {
@@ -15,13 +16,13 @@ export async function GET({ locals, cookies, url }) {
 		.get();
 
 	if (!siteSettings || !siteSettings.discordEnrolmentEnabled) {
-		throw error(403, 'Discord enrolment is currently disabled');
+		throw httpError('discord_error_disabled');
 	}
 
 	const [{ count: totalLinks }] = await db.select({ count: count() }).from(discordLinks);
 
 	if (totalLinks >= siteSettings.discordEnrolmentLimit) {
-		throw error(403, 'Discord enrolment has reached its limit');
+		throw httpError('discord_error_max_links');
 	}
 
 	const discordError = url.searchParams.get('error');
@@ -34,24 +35,24 @@ export async function GET({ locals, cookies, url }) {
 			description
 		});
 
-		throw error(400, 'Discord authorisation failed.');
+		throw httpError('discord_error_generic');
 	}
 
 	if (!locals.nintendoAccount) {
-		throw error(401, 'Authentication required.');
+		throw httpError('authentication_required');
 	}
 
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
 
 	if (code == null || state == null) {
-		throw error(400, 'Invalid callback.');
+		throw httpError('invalid_request');
 	}
 
 	const savedState = cookies.get('discord_auth_state');
 
 	if (state !== savedState) {
-		throw error(400, 'State mismatch.');
+		throw httpError('invalid_request');
 	}
 
 	cookies.delete('discord_auth_state', {
@@ -72,7 +73,7 @@ export async function GET({ locals, cookies, url }) {
 			.get();
 
 		if (existingLink != null) {
-			throw error(409, 'This account is already linked to a Discord account.');
+			throw httpError('discord_already_linked');
 		}
 
 		const tokens = await exchangeCallbackCode(code);
@@ -85,7 +86,7 @@ export async function GET({ locals, cookies, url }) {
 			.get();
 
 		if (linkedElsewhere != null) {
-			throw error(409, 'This Discord account is already linked to another account.');
+			throw httpError('discord_linked_elsewhere');
 		}
 
 		const expiresAt = Math.floor(Date.now() / 1000) + tokens.expires_in;

@@ -1,7 +1,7 @@
 import { decodeJwt } from 'jose';
 import { and, eq } from 'drizzle-orm';
 import CoralApi, {
-    Coral,
+	Coral,
 	type Announcements_4,
 	type CoralAuthData,
 	type Friends_4,
@@ -77,6 +77,13 @@ const notificationsCache = new Map<
 		value: Promise<Announcements_4>;
 	}
 >();
+const selfPlayLog = new Map<
+	string,
+	{
+		expiresAt: number;
+		value: ReturnType<CoralApi['getPlayLog']>;
+	}
+>();
 const webServiceTokenFlights = new Map<string, Promise<{ token: string; expiresAt: number }>>();
 
 interface CachedSplatnetClient {
@@ -91,6 +98,7 @@ const MEDIA_CACHE_TTL = 5 * 60 * 1000;
 const WEB_SERVICES_CACHE_TTL = 30 * 60 * 1000;
 const FRIENDS_CACHE_TTL = 5 * 60 * 1000;
 const NOTIFICATIONS_CACHE_TTL = 6 * 60 * 60 * 1000;
+const USER_PLAY_ACTIVITY_TTL = 10 * 60 * 1000;
 const TOKEN_EXPIRY_MARGIN = 60 * 1000;
 const USER_CACHED = 5 * 60 * 1000;
 
@@ -314,11 +322,25 @@ export function invalidateCoralFriends(accountId: string): void {
 	friendsCache.delete(accountId);
 }
 
+export function invalidateCoralSelfPlayLog(accountId: string): void {
+	selfPlayLog.delete(accountId);
+}
+
 export function getCoralShowSelf(
 	account: NintendoAccount,
 	coral: CoralApi
 ): ReturnType<CoralApi['getCurrentUser']> {
 	return cached(userCache, account.id, USER_CACHED, () => coral.getCurrentUser());
+}
+
+export function getCoralShowPlayLog(
+	account: NintendoAccount,
+	coral: CoralApi
+): ReturnType<CoralApi['getPlayLog']> {
+	return cached(selfPlayLog, account.id, USER_PLAY_ACTIVITY_TTL, () =>
+		// i need to come back and check this but the user shouldn't be able to access this without having coral auth, so force unwrapping should be fine?
+		coral.getPlayLog(account.nsaId!)
+	);
 }
 
 export interface CoralFriendCode {
@@ -425,6 +447,7 @@ export function clearAccountCaches(accountId: string): void {
 	webServicesCache.delete(accountId);
 	friendsCache.delete(accountId);
 	notificationsCache.delete(accountId);
+	selfPlayLog.delete(accountId);
 	clients.delete(accountId);
 	creatingClients.delete(accountId);
 	renewingClients.delete(accountId);
