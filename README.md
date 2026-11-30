@@ -25,7 +25,7 @@ Coral is the codename for the Nintendo Switch App, so its a play on that. As wel
 ## Getting started
 
 ```sh
-git clone https://github.com/Bentheminernz/reef.git
+git clone --recurse-submodules https://github.com/Bentheminernz/reef.git
 cd reef
 cp .env.example .env
 npm install
@@ -62,6 +62,10 @@ Reef is primarily maintained by me ([Ben Lawrence](mailto:ben@reefpresence.app))
 - This app handles peoples Nintendo Authentication Tokens
 - I want to know and trust people contributing code to this app
 - The recent rise of vibe coded slop, I don't want full slop AI code being contributed to Reef
+
+### Translations
+
+Translation PRs are welcome in [reef-translations](https://github.com/Bentheminernz/reef-translations). You can [translate Reef in Fink](https://fink.inlang.com/?repo=Bentheminernz/reef-translations&project=project.inlang) without installing anything.
 
 ## Credits
 
