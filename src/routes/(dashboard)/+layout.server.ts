@@ -194,13 +194,14 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 	const admin = isAdmin(locals.nintendoAccount.naId);
 
 	const siteSettings = await db.select().from(siteSetting).where(eq(siteSetting.id, 1)).get();
+	const discordInviteLink = siteSettings?.discordInviteLink ?? 'https://discord.gg/bmCyVeF6Vw';
 
 	const adminSettings = admin
 		? (siteSettings ?? {
 				signUpEnabled: false,
 				discordEnrolmentEnabled: false,
 				discordEnrolmentLimit: 100,
-				discordInviteLink: 'https://discord.gg/bmCyVeF6Vw'
+				discordInviteLink
 			})
 		: null;
 
@@ -245,6 +246,7 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 		signupBlockedReason: locals.nintendoAccount.botFriendshipBlockedReason ?? null,
 		passkeys: registeredPasskeys,
 		discordLink: linkedDiscordAccount,
+		discordInviteLink,
 		presenceSession,
 		dataAccessLogs,
 		visibleSystemBotInfo,

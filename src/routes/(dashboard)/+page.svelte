@@ -11,7 +11,9 @@
 	import type { NotificationOperation } from '$lib/types/notifications';
 	import type { PageProps } from './$types';
 	import { resolve } from '$app/paths';
+	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { baseLocale, getLocale } from '$lib/paraglide/runtime.js';
 
 	let { data }: PageProps = $props();
 
@@ -139,3 +141,18 @@
 		<p class="col-start-1 row-start-1">{m.home_load_media_failed()}</p>
 	{/await}
 </div>
+
+{#if getLocale() !== baseLocale}
+<p class="text-xs text-base-content/40 mt-4">
+	<ParaglideMessage message={m.home_translation_notice} inputs={{}}>
+		{#snippet report({ children })}
+			<a class="link" href="https://github.com/Bentheminernz/reef-translations/issues/new">
+				{@render children?.()}
+			</a>
+		{/snippet}
+		{#snippet discord({ children })}
+			<a class="link" href={data.discordInviteLink}>{@render children?.()}</a>
+		{/snippet}
+	</ParaglideMessage>
+</p>
+{/if}

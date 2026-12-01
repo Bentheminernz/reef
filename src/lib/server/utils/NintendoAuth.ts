@@ -13,6 +13,7 @@ import type { SignupBlockedReason } from '$lib/types/signup';
 import {
 	getCoralApi,
 	getCoralFriends,
+	getCoralShowSelf,
 	getSystemBotCoralApi,
 	invalidateCoralFriends
 } from '$lib/server/coral';
@@ -634,7 +635,12 @@ export async function loginWithSessionToken(sessionToken: string, code: string) 
 	}
 
 	try {
-		await getCoralApi(account);
+		const coral = await getCoralApi(account);
+		if (account.nsaId == null) {
+			const { nsaId } = await getCoralShowSelf(account, coral);
+			await db.update(nintendoAccount).set({ nsaId }).where(eq(nintendoAccount.id, account.id));
+			account.nsaId = nsaId;
+		}
 	} catch (error) {
 		if (!(error instanceof CoralErrorResponse && error.status === CoralStatus.NSA_NOT_LINKED))
 			throw error;
