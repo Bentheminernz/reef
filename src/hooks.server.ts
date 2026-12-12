@@ -13,7 +13,7 @@ import { getCurrentPrivacyPolicy, hasAcceptedPrivacyPolicy } from '$lib/server/p
 import { isAdmin } from '$lib/server/admin';
 
 const WEBVIEW_REFERRER = /^\/api\/nso\/webview\/([0-9a-f-]{36})\/proxy(?:\/|$)/i;
-const POLICY_EXEMPT_PREFIXES = ['/accept-privacy', '/privacy', '/login'];
+const POLICY_EXEMPT_PREFIXES = ['/accept-privacy', '/privacy', '/signin', '/login'];
 
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) => {

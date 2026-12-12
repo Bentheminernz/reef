@@ -99,7 +99,7 @@
 				throw await ReefError.fromResponse(response);
 			}
 
-			await goto(resolve('/login'));
+			await goto(resolve('/signin'), { invalidateAll: true });
 		} catch (error) {
 			message = errorMessage(error);
 		} finally {

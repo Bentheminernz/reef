@@ -4,9 +4,9 @@
 	import MediaSkeleton from '$lib/components/Skeletons/MediaSkeleton.svelte';
 	import { fade } from 'svelte/transition';
 	import { m } from '$lib/paraglide/messages';
-	import type { PageProps } from './$types';
+	import type { DashboardData } from '../dashboard-data';
 
-	let { data }: PageProps = $props();
+	let { data }: { data: DashboardData } = $props();
 
 	let selectedItem = $state<string>('');
 	let modalOpen = $state(false);

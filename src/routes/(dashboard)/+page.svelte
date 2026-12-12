@@ -9,13 +9,13 @@
 	import MediaSkeleton from '$lib/components/Skeletons/MediaSkeleton.svelte';
 	import { fade } from 'svelte/transition';
 	import type { NotificationOperation } from '$lib/types/notifications';
-	import type { PageProps } from './$types';
+	import type { DashboardData } from './dashboard-data';
 	import { resolve } from '$app/paths';
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { baseLocale, getLocale } from '$lib/paraglide/runtime.js';
 
-	let { data }: PageProps = $props();
+	let { data }: { data: DashboardData } = $props();
 
 	let selectedFriendId = $state('');
 	let friendModalOpen = $state(false);

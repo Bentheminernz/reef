@@ -19,7 +19,7 @@ function resolveRedirectTo(value: FormDataEntryValue | string | null) {
 }
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	if (!locals.nintendoAccount) redirect(302, '/login');
+	if (!locals.nintendoAccount) redirect(302, '/signin');
 
 	const redirectTo = resolveRedirectTo(url.searchParams.get('redirectTo'));
 	const policy = await getCurrentPrivacyPolicy();
@@ -38,7 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	accept: async ({ locals, request }) => {
-		if (!locals.nintendoAccount) redirect(302, '/login');
+		if (!locals.nintendoAccount) redirect(302, '/signin');
 
 		const formData = await request.formData();
 
@@ -60,6 +60,6 @@ export const actions: Actions = {
 		}
 
 		cookies.delete('session', { path: '/' });
-		redirect(303, '/login?declined=1');
+		redirect(303, '/signin?declined=1');
 	}
 };

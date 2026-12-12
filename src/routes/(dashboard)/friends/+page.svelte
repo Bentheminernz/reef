@@ -4,11 +4,11 @@
 	import FriendModal from '$lib/components/FriendModal.svelte';
 	import FriendItemSkeleton from '$lib/components/Skeletons/FriendItemSkeleton.svelte';
 	import { fade } from 'svelte/transition';
-	import type { PageProps } from './$types';
+	import type { DashboardData } from '../dashboard-data';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 
-	let { data }: PageProps = $props();
+	let { data }: { data: DashboardData } = $props();
 
 	let selectedFriendId = $state('');
 	let friendInfoModalOpen = $state(false);

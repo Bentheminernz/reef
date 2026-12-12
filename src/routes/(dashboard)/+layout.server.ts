@@ -40,9 +40,15 @@ const DISCORD_LINK_ERROR_MESSAGES: Record<string, () => string> = {
 	unassigned: m.settings_discord_link_error_unassigned
 };
 
-export const load = (async ({ locals, depends, isDataRequest, url }) => {
+export const load = (async ({ locals, depends, isDataRequest, url, route, setHeaders }) => {
+	setHeaders({ 'cache-control': 'private, no-store' });
+
 	if (!locals.nintendoAccount) {
-		throw redirect(302, '/login');
+		if (route.id === '/(dashboard)') {
+			return { signedIn: false as const };
+		}
+
+		redirect(302, '/signin');
 	}
 
 	depends('app:passkeys');
@@ -238,6 +244,7 @@ export const load = (async ({ locals, depends, isDataRequest, url }) => {
 		.get();
 
 	return {
+		signedIn: true as const,
 		...deferredData,
 		signupBlocked:
 			(locals.nintendoAccount.botFriendshipBlocked ?? false) &&

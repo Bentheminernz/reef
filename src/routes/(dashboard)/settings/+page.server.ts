@@ -37,7 +37,7 @@ export const actions: Actions = {
 		}
 
 		cookies.delete('session', { path: '/' });
-		redirect(303, '/login');
+		redirect(303, '/signin');
 	},
 	setSync: async ({ request, locals }) => {
 		if (!locals.nintendoAccount) {

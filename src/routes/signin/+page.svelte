@@ -44,7 +44,7 @@
 			});
 
 			if (!verificationResponse.ok) throw await ReefError.fromResponse(verificationResponse);
-			await goto(resolve('/'));
+			await goto(resolve('/'), { invalidateAll: true });
 		} catch (error) {
 			if (error instanceof Error && error.name === 'NotAllowedError') {
 				passkeyMessage = m.login_error_passkey_cancelled();

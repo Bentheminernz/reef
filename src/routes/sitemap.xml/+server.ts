@@ -2,7 +2,7 @@ import type { RequestHandler } from './$types';
 
 const pages: { path: string; changefreq: string; priority: string }[] = [
 	{ path: '/', changefreq: 'weekly', priority: '1.0' },
-	{ path: '/login', changefreq: 'monthly', priority: '0.8' },
+	{ path: '/signin', changefreq: 'monthly', priority: '0.8' },
 	{ path: '/privacy', changefreq: 'yearly', priority: '0.3' },
 	{ path: '/accept-privacy', changefreq: 'yearly', priority: '0.1' }
 ];
