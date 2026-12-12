@@ -6,6 +6,6 @@ export const load: PageLoad = async ({ parent }) => {
 	return {
 		meta: signedIn
 			? { title: m.meta_home_title(), description: m.meta_home_description() }
-			: { title: 'Reef', description: m.meta_default_description() }
+			: { title: m.meta_homepage_title(), description: m.homepage_intro() }
 	};
 };
