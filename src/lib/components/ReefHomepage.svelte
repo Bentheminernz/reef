@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ReefIcon from '$lib/assets/ReefIcon.svg';
-	import ReefHome from '$lib/assets/ReefDevices.avif';
+	import ReefDevicesLight from '$lib/assets/ReefDevicesLight.avif';
+	import ReefDevicesDark from '$lib/assets/ReefDevicesDark.avif';
 	import SplatRPC from '$lib/assets/SplatRpc.avif';
 	import MkwRPC from '$lib/assets/MkwRpc.avif';
 	import { m } from '$lib/paraglide/messages';
@@ -28,13 +29,17 @@
 		<img src={SplatRPC} alt={m.homepage_splat_rpc_alt()} width="864" height="320" class="w-full" />
 	</div>
 
-	<img
-		src={ReefHome}
-		alt={m.homepage_preview()}
-		width="2354"
-		height="1430"
-		class="my-6 w-full transition duration-700 ease-out starting:translate-y-4 starting:opacity-0"
-	/>
+	<picture>
+	    <source srcset={ReefDevicesDark} media="(prefers-color-scheme: dark)" />
+
+    	<img
+    		src={ReefDevicesLight}
+    		alt={m.homepage_preview()}
+    		width="2354"
+    		height="1430"
+    		class="my-6 w-full transition duration-700 ease-out starting:translate-y-4 starting:opacity-0"
+    	/>
+	</picture>
 
 	<footer class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
 		<a class="link" href={resolve('/privacy')}>{m.common_privacy_policy()}</a>
