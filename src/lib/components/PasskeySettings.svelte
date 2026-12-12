@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 	import { invalidate } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import type { PasskeySummary } from '$lib/types/settings';
 	import UserKey from '@lucide/svelte/icons/user-key';
 	import { m } from '$lib/paraglide/messages';
@@ -10,6 +11,7 @@
 
 	let message = $state('');
 	let registering = $state(false);
+	let deletingId = $state<string | null>(null);
 
 	function displayName(passkey: PasskeySummary) {
 		return (
@@ -22,6 +24,25 @@
 
 	function formatDate(value: Date) {
 		return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(value);
+	}
+
+	async function deletePasskey(passkey: PasskeySummary) {
+		const label = `${displayName(passkey)} (${formatDate(passkey.createdAt)})`;
+		if (!window.confirm(`${m.media_modal_confirm_delete()}: ${label}?`)) return;
+
+		message = '';
+		deletingId = passkey.id;
+		try {
+			const response = await fetch(resolve('/api/passkeys/[id]', { id: passkey.id }), {
+				method: 'DELETE'
+			});
+			if (response.status !== 204) throw await ReefError.fromResponse(response);
+			await invalidate('app:passkeys');
+		} catch (error) {
+			message = errorMessage(error);
+		} finally {
+			deletingId = null;
+		}
 	}
 
 	async function addPasskey() {
@@ -74,7 +95,12 @@
 			</p>
 		</div>
 
-		<button class="btn btn-primary" type="button" onclick={addPasskey} disabled={registering}>
+		<button
+			class="btn btn-primary"
+			type="button"
+			onclick={addPasskey}
+			disabled={registering || deletingId !== null}
+		>
 			{registering ? m.settings_passkey_button_add_loading() : m.settings_passkey_button_add()}
 		</button>
 	</header>
@@ -118,6 +144,15 @@
 								{m.settings_passkey_badge_this_device()}
 							</span>
 						{/if}
+						<button
+							class="btn btn-outline btn-error btn-sm"
+							type="button"
+							disabled={registering || deletingId !== null}
+							onclick={() => deletePasskey(passkey)}
+						>
+							{deletingId === passkey.id ? m.media_modal_deleting() : m.common_delete()}
+							<span class="sr-only">{displayName(passkey)}</span>
+						</button>
 					</li>
 				{/each}
 			</ul>

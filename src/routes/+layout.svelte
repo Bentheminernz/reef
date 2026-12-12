@@ -49,8 +49,6 @@
 <main class="container mx-auto p-4">
 	{@render children()}
 </main>
-<!-- Structured data works anywhere in the document (svelte:head escapes markup).
-     The content is generated from our own schema object, never user input. -->
 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
 {@html websiteJsonHtml}
 
