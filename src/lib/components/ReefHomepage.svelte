@@ -11,16 +11,19 @@
 <div class="mx-auto max-w-4xl py-6 text-center sm:py-8">
 	<header class="flex flex-col items-center">
 		<div
+			data-nosnippet
 			class="flex items-center gap-2 rounded-full bg-nintendo-home-light p-2 pr-3 font-semibold text-white shadow-md ring-1 ring-base-300"
 		>
 			<img src={ReefIcon} alt="" class="size-6" />
 			Reef
 		</div>
 
-		<h1 class="mt-5 text-2xl font-bold text-balance sm:text-3xl">{m.homepage_heading()}</h1>
+		<h1 class="mt-5 text-2xl font-bold text-balance sm:text-3xl">
+			<span data-nosnippet>{m.homepage_heading()}</span>
+		</h1>
 		<p class="mt-2 max-w-lg text-pretty opacity-85">{m.homepage_intro()}</p>
 		<a href={resolve('/signin')} class="btn mt-5 rounded-full px-8 btn-primary">
-			{m.homepage_signin()}
+			<span data-nosnippet>{m.homepage_signin()}</span>
 		</a>
 	</header>
 
@@ -41,9 +44,11 @@
     	/>
 	</picture>
 
-	<footer class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-		<a class="link" href={resolve('/privacy')}>{m.common_privacy_policy()}</a>
-		<a class="link" href="https://github.com/Bentheminernz/reef">GitHub</a>
-		<a class="link" href="https://discord.gg/bmCyVeF6Vw">Discord</a>
+	<footer>
+		<div data-nosnippet class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+			<a class="link" href={resolve('/privacy')}>{m.common_privacy_policy()}</a>
+			<a class="link" href="https://github.com/Bentheminernz/reef">GitHub</a>
+			<a class="link" href="https://discord.gg/bmCyVeF6Vw">Discord</a>
+		</div>
 	</footer>
 </div>

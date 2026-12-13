@@ -18,6 +18,7 @@
 			'@context': 'https://schema.org',
 			'@type': 'WebSite',
 			name: 'Reef',
+			alternateName: 'Reef Presence',
 			url: `${$page.url.origin}/`
 		})}` +
 			'</scr' +
