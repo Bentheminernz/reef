@@ -1,12 +1,26 @@
 import type { Friend_4 } from 'nxapi/coral';
-
 import type { DiscordActivity } from '$lib/types/discord-auth';
+
+export enum MonitorScope {
+    /** presence monitor is data that the bot can fetch */
+    SYSTEM_BOT = 'system_bot',
+
+    /** presence monitor is data that the user can fetch */
+    USER = 'user'
+}
 
 export interface PresenceMonitorContext {
 	coralFriend: Friend_4;
 	enabledWebServices: {
-		splatnet3: boolean;
+        splatnet3: boolean;
+        zeldaNotes: boolean;
 	};
+}
+
+export type PresenceService = keyof PresenceMonitorContext['enabledWebServices'];
+
+export interface MonitorPresenceInterface {
+    refreshPresence(): void;
 }
 
 /**
@@ -14,12 +28,24 @@ export interface PresenceMonitorContext {
  * and then it modifies a Discord activity through its callback.
  * This implementation is inspired by nxapi (ellie is a genius)
  */
-export interface PresenceMonitor {
-	readonly id: string;
+export abstract class PresenceMonitor {
+    abstract readonly id: PresenceService;
 
-	update(): Promise<void>;
+    constructor(
+        protected readonly presence: MonitorPresenceInterface
+    ) { }
 
-	callback(
+    async init(): Promise<void> { }
+
+    async update(): Promise<void> { }
+
+    onStop(): void { }
+
+    protected refreshPresence(): void {
+        this.presence.refreshPresence();
+    }
+
+	abstract callback(
 		activity: DiscordActivity,
 		context: PresenceMonitorContext
 	): Promise<DiscordActivity | null> | DiscordActivity | null;
@@ -33,6 +59,8 @@ export async function applyActivityCallbacks(
 	let current = activity;
 
 	for (const monitor of monitors) {
+		if (!context.enabledWebServices[monitor.id]) continue;
+
 		const result = await monitor.callback(current, context);
 
 		if (result != null) {

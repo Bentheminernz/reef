@@ -80,8 +80,11 @@ async function syncBot(bot: SystemBot, applicationId: string, summary: RunSummar
 	// if the script starts getting splatnet ready while fetching friends it reduces overall time
 	const monitorPromise: Promise<SplatNet3Monitor | null> = bot.splatnet3Enabled
 		? getSystemBotSplatnetApi(bot.id)
-				.then(async (api) => {
-					const monitor = new SplatNet3Monitor(api);
+            .then(async (api) => {
+                    const monitor = new SplatNet3Monitor(
+                        { refreshPresence: () => {} },
+                        async () => api
+                    );
 					await monitor.update().catch((error) => {
 						console.error(`[presence-sync] Monitor ${monitor.id} update failed:`, error);
 					});
