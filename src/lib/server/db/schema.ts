@@ -195,7 +195,8 @@ export const presenceSessions = sqliteTable('presence_sessions', {
 	presence: text('presence', { mode: 'json' }).$type<PresenceSnapshot>(),
 	activity: text('activity', { mode: 'json' }).$type<DiscordActivity>(),
 	platform: text('platform').$type<ActivityPlatform>().notNull().default(ActivityPlatform.DESKTOP),
-	splatnetEnabled: integer('splatnet_enabled', { mode: 'boolean' }).notNull().default(true),
+    splatnetEnabled: integer('splatnet_enabled', { mode: 'boolean' }).notNull().default(true),
+	zeldaNotesEnabled: integer('zelda_notes_enabled', { mode: 'boolean' }).notNull().default(true),
 	eShopButton: text('eshop_button', { enum: ['disabled', 'game_icon', 'btn', 'both'] })
 		.notNull()
 		.default('both'),

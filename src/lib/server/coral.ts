@@ -1,7 +1,6 @@
 import { decodeJwt } from 'jose';
 import { and, eq } from 'drizzle-orm';
 import CoralApi, {
-	Coral,
 	type Announcements_4,
 	type CoralAuthData,
 	type Friends_4,
@@ -20,6 +19,7 @@ import type { GameService } from '$lib/types/game-services';
 import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from 'nxapi/splatnet3';
 import cached from '$lib/utils/cached';
 import { getCoralConfig } from '$lib/server/nxapi-config';
+import { ZeldaNotesApi } from "nxapi/zelda-notes";
 
 type NintendoAccount = typeof nintendoAccount.$inferSelect;
 type SplatnetBotAccount = typeof systemBotUser.$inferSelect;
@@ -255,6 +255,56 @@ function isSplatnetServerError(err: unknown): err is SplatNet3ErrorResponse {
 	return err instanceof SplatNet3ErrorResponse;
 }
 
+export async function getZeldaNotesApi(
+    accountId: string,
+    expectedNsaId: string,
+): Promise<ZeldaNotesApi> {
+    const account = await db
+        .select()
+        .from(nintendoAccount)
+        .where(eq(nintendoAccount.id, accountId))
+        .get();
+
+    if (account == null) {
+        throw new Error('Nintendo account not found');
+    }
+
+    if (account.nsaId !== expectedNsaId) {
+        throw new Error("nintendo account doesn't match expected account");
+    }
+
+    if (!account.nintendoAccountSession?.session_token) {
+        throw new Error('nintendo account session is missing');
+    }
+
+    const coral = await getCoralApi(account);
+
+	const current = await db
+		.select({
+			coralAuthData: nintendoAccount.coralAuthData
+		})
+		.from(nintendoAccount)
+		.where(eq(nintendoAccount.id, account.id))
+		.get();
+
+	const auth = current?.coralAuthData;
+
+	if (!auth) {
+		throw new Error('Nintendo Account is missing Coral auth data');
+	}
+
+	if (auth.nsoAccount.user.nsaId !== expectedNsaId) {
+		throw new Error('Authenticated Coral user does not match presence user');
+	}
+
+	const { zeldaNotesAPI } =
+		await ZeldaNotesApi.createWithCoral(
+			coral,
+			auth.user
+		);
+
+	return zeldaNotesAPI;
+   }
 function getCoralClient(
 	cacheKey: string,
 	account: CoralAccount,

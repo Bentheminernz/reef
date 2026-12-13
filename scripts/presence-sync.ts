@@ -210,7 +210,8 @@ async function syncBot(bot: SystemBot, applicationId: string, summary: RunSummar
 					activity = await applyActivityCallbacks(monitors, activity, {
 						coralFriend: friend,
 						enabledWebServices: {
-							splatnet3: session.splatnetEnabled
+                            splatnet3: session.splatnetEnabled,
+							zeldaNotes: session.zeldaNotesEnabled
 						}
 					});
 				}
