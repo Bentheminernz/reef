@@ -40,6 +40,7 @@
 	let linking = $state(false);
 	let message = $state('');
 	let splatnetEnabledHidden = $state<HTMLInputElement>();
+	let zeldaNotesEnabledHidden = $state<HTMLInputElement>();
 	let showPlaytimeHidden = $state<HTMLInputElement>();
 
 	const presence = $derived(presenceSession?.presence);
@@ -325,6 +326,36 @@
 					<div class="border-t border-base-300"></div>
 				</form>
 			{/if}
+
+			<form method="POST" action="?/setSync" use:enhance={syncForm}>
+				<input
+					type="hidden"
+					name="zeldaNotesEnabled"
+					value={presenceSession?.zeldaNotesEnabled ? 'true' : 'false'}
+					bind:this={zeldaNotesEnabledHidden}
+				/>
+
+				<label class="flex items-center gap-4 p-5">
+					<span class="min-w-0 flex-1">
+						<span class="block font-semibold">{m.settings_discord_zelda_notes_heading()}</span>
+						<span class="mt-0.5 block text-sm opacity-65">
+							{m.settings_discord_zelda_notes_subheading()}
+						</span>
+					</span>
+
+					<input
+						type="checkbox"
+						class="toggle toggle-primary"
+						checked={presenceSession?.zeldaNotesEnabled ?? false}
+						onchange={(event) => {
+							setHiddenFlag(zeldaNotesEnabledHidden, event.currentTarget.checked);
+							event.currentTarget.form?.requestSubmit();
+						}}
+					/>
+				</label>
+			</form>
+
+			<div class="border-t border-base-300"></div>
 
 			<form method="POST" action="?/setSync" use:enhance={syncForm}>
 				<input

@@ -33,6 +33,7 @@ interface PresenceSessionSummary {
 	lastSyncedAt: Date | null;
 	platform: ActivityPlatform;
 	splatnetEnabled: boolean;
+	zeldaNotesEnabled: boolean;
 	eShopButton: 'disabled' | 'game_icon' | 'btn' | 'both';
 	friendButton: 'disabled' | 'user_icon' | 'btn' | 'both';
 	showPlaytime: boolean;

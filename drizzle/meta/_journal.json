@@ -190,6 +190,20 @@
       "when": 1793693813191,
       "tag": "0026_mysterious_elektra",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1797151768167,
+      "tag": "0027_zelda_notes_presence",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797184537233,
+      "tag": "0028_remove_presence_refresh_queue",
+      "breakpoints": true
     }
   ]
 }

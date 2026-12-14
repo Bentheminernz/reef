@@ -116,6 +116,7 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 					lastSyncedAt: presenceSessions.lastSyncedAt,
 					platform: presenceSessions.platform,
 					splatnetEnabled: presenceSessions.splatnetEnabled,
+					zeldaNotesEnabled: presenceSessions.zeldaNotesEnabled,
 					eShopButton: presenceSessions.eShopButton,
 					friendButton: presenceSessions.friendButton,
 					showPlaytime: presenceSessions.showPlaytime,

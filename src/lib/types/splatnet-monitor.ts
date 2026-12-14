@@ -41,10 +41,13 @@ export interface SplatNetCoopSetting {
 	coopStage: { name: string; image: { url: string } };
 }
 
-/** The current Splatfest, as shown in the activity. */
+type TricolorStage = { id: string; name: string; image: { url: string } };
+
+/** The current Splatfest, including both versions of the stage schedule query. */
 export interface SplatNetFest {
 	id: string;
-	tricolorStage: { id: string; name: string; image: { url: string } } | null;
+	tricolorStage?: TricolorStage | null;
+	tricolorStages?: TricolorStage[] | null;
 }
 
 /** The team a friend has voted for in the current Splatfest. */

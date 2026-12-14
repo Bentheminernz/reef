@@ -1,89 +1,42 @@
-import { PresenceState, type Friend_4, type PresencePlatform } from "nxapi/coral";
-import { MonitorScope, type MonitorPresenceInterface, type PresenceMonitor, type PresenceService } from "./monitor"
-import { SplatNet3Monitor } from "./splatnet3";
-import { getSystemBotSplatnetApi } from "$lib/server/coral";
-import { getTitleIdFromEcUrl } from "nxapi";
+import { PresencePlatform, PresenceState, type Friend_4 } from 'nxapi/coral';
+import { getSystemBotSplatnetApi, getZeldaNotesApi } from '$lib/server/coral';
+import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
+import { MonitorScope } from './monitor';
+import { SplatNet3Monitor } from './splatnet3';
+import { ZeldaNotesMonitor } from './zeldanotes';
 
-type BotMonitorConfiguration = {
-    service: PresenceService;
-    scope: MonitorScope.SYSTEM_BOT;
-    platform?: PresencePlatform;
-
-    create(
-        presence: MonitorPresenceInterface,
-        botId: string
-    ): PresenceMonitor;
-}
-
-type UserMonitorConfiguration = {
-	service: PresenceService;
-	scope: MonitorScope.USER;
-	platform?: PresencePlatform;
-
-	create(
-		presence: MonitorPresenceInterface,
-		accountId: string,
-		nsaId: string
-	): PresenceMonitor;
-};
-
-export type PresenceTitleConfig =
-	| BotMonitorConfiguration
-    | UserMonitorConfiguration;
-
-const splatnet3: BotMonitorConfiguration = {
-    service: 'splatnet3',
-    scope: MonitorScope.SYSTEM_BOT,
-
-    create: (presence, botId) => new SplatNet3Monitor(
-        presence,
-        () => getSystemBotSplatnetApi(botId)
-    )
-}
-
-export const titles = new Map<string, PresenceTitleConfig>([
-	// splatoon 3
-	['0100c2500fc20000', splatnet3],
-]);
-
-export const botMonitors = [
-	...new Set(
-		[...titles.values()].filter(
-			(config): config is BotMonitorConfiguration =>
-				config.scope === MonitorScope.SYSTEM_BOT
-		)
-	)
-];
-
-export function getPresenceTitleConfig(friend: Friend_4) {
-	const presence = friend.presence;
-
-	if (
-		presence.state !== PresenceState.PLAYING &&
-		presence.state !== PresenceState.ONLINE
-	) {
-		return null;
-	}
-
-	const titleId = getTitleIdFromEcUrl(
-		presence.game.shopUri
-	);
-
-	if (!titleId) return null;
-
-	const config = titles.get(titleId);
-
-	if (!config) return null;
-
-	if (
-		config.platform != null &&
-		config.platform !== presence.platform
-	) {
-		return null;
-	}
-
+function zelda(game: 'botw' | 'totk') {
 	return {
-		titleId,
-		config
-	};
+		scope: MonitorScope.USER,
+		service: 'zeldaNotes',
+		platform: PresencePlatform.OUNCE,
+		create: (refresh: () => void, accountId: string, nsaId: string) =>
+			new ZeldaNotesMonitor(refresh, game, () => getZeldaNotesApi(accountId, nsaId))
+	} as const;
+}
+
+const titles = {
+	'0100c2500fc20000': { scope: MonitorScope.SYSTEM_BOT, service: 'splatnet3' },
+	'01007ef00011e000': zelda('botw'),
+	'0100f2c0115b6000': zelda('totk')
+} as const;
+
+export function getPresenceTitleConfig({ presence }: Friend_4) {
+	if (presence.state !== PresenceState.PLAYING && presence.state !== PresenceState.ONLINE) return;
+	const id = getTitleIdFromEcUrl(presence.game.shopUri);
+	if (!id || !(id in titles)) return;
+	const title = titles[id as keyof typeof titles];
+	if ('platform' in title && presence.platform !== title.platform) return;
+	return title;
+}
+
+export async function getBotMonitor(botId: string) {
+	try {
+		const monitor = new SplatNet3Monitor(await getSystemBotSplatnetApi(botId));
+		await monitor.update();
+		return monitor;
+	} catch (error) {
+		console.error(`[presence-sync] SplatNet 3 unavailable for bot ${botId}:`, error);
+		return null;
+	}
 }

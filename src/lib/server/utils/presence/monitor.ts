@@ -2,26 +2,22 @@ import type { Friend_4 } from 'nxapi/coral';
 import type { DiscordActivity } from '$lib/types/discord-auth';
 
 export enum MonitorScope {
-    /** presence monitor is data that the bot can fetch */
-    SYSTEM_BOT = 'system_bot',
+	/** presence monitor is data that the bot can fetch */
+	SYSTEM_BOT = 'system_bot',
 
-    /** presence monitor is data that the user can fetch */
-    USER = 'user'
+	/** presence monitor is data that the user can fetch */
+	USER = 'user'
 }
 
 export interface PresenceMonitorContext {
 	coralFriend: Friend_4;
 	enabledWebServices: {
-        splatnet3: boolean;
-        zeldaNotes: boolean;
+		splatnet3: boolean;
+		zeldaNotes: boolean;
 	};
 }
 
 export type PresenceService = keyof PresenceMonitorContext['enabledWebServices'];
-
-export interface MonitorPresenceInterface {
-    refreshPresence(): void;
-}
 
 /**
  * A presence monitor has its own data source that it can fetch per sync
@@ -29,21 +25,19 @@ export interface MonitorPresenceInterface {
  * This implementation is inspired by nxapi (ellie is a genius)
  */
 export abstract class PresenceMonitor {
-    abstract readonly id: PresenceService;
+	abstract readonly id: PresenceService;
 
-    constructor(
-        protected readonly presence: MonitorPresenceInterface
-    ) { }
+	constructor(private readonly onChange?: () => void) {}
 
-    async init(): Promise<void> { }
+	async init(): Promise<void> {}
 
-    async update(): Promise<void> { }
+	async update(): Promise<void> {}
 
-    onStop(): void { }
+	onStop(): void {}
 
-    protected refreshPresence(): void {
-        this.presence.refreshPresence();
-    }
+	protected refreshPresence(): void {
+		this.onChange?.();
+	}
 
 	abstract callback(
 		activity: DiscordActivity,

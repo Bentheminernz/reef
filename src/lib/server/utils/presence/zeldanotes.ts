@@ -1,7 +1,12 @@
-import type { TotkPlayerLayer, MapSyncMessage } from "zelda-notes-types/types";
-import { ZeldaNotesApi } from "nxapi/zelda-notes";
-import { PresenceMonitor, setLargeImage, setSmallImage, type MonitorPresenceInterface, type PresenceMonitorContext } from "./monitor";
-import type { DiscordActivity } from "$lib/types/discord-auth";
+import type { TotkPlayerLayer, MapSyncMessage } from 'zelda-notes-types/types';
+import type { ZeldaNotesApi } from 'nxapi/zelda-notes';
+import {
+	PresenceMonitor,
+	setLargeImage,
+	setSmallImage,
+	type PresenceMonitorContext
+} from './monitor';
+import type { DiscordActivity } from '$lib/types/discord-auth';
 import {
 	getBotwLocationImage,
 	getBotwLocationName,
@@ -20,9 +25,7 @@ import {
 
 type ZeldaNotesGame = 'botw' | 'totk';
 
-type ZeldaNotesStream = ReturnType<
-	ZeldaNotesApi['createMapSyncEventSource']
->['stream'];
+type ZeldaNotesStream = ReturnType<ZeldaNotesApi['createMapSyncEventSource']>['stream'];
 
 interface ZeldaNotesLocation {
 	region: string | null;
@@ -37,73 +40,76 @@ const GAME_IDS = {
 } as const;
 
 export class ZeldaNotesMonitor extends PresenceMonitor {
-    readonly id = 'zeldaNotes';
+	readonly id = 'zeldaNotes';
 
-   	private stream: ZeldaNotesStream | null = null;
+	private stream: ZeldaNotesStream | null = null;
 	private location: ZeldaNotesLocation | null = null;
 
 	private stopped = false;
 	private connecting = false;
 	private retryAt = 0;
-    private failures = 0;
+	private failures = 0;
 
-    constructor(
-        presence: MonitorPresenceInterface,
-        private readonly game: ZeldaNotesGame,
-        private readonly getApi: () => Promise<ZeldaNotesApi>
-    ) {
-        super(presence);
-    }
+	constructor(
+		refreshPresence: () => void,
+		private readonly game: ZeldaNotesGame,
+		private readonly getApi: () => Promise<ZeldaNotesApi>
+	) {
+		super(refreshPresence);
+	}
 
-    async init(): Promise<void> {
-        this.connect();
-    }
+	async init(): Promise<void> {
+		this.connect();
+	}
 
-    async update(): Promise<void> {
-        if (!this.stopped && !this.stream && !this.connecting && Date.now() >= this.retryAt) {
-            this.connect();
-        }
-    }
+	async update(): Promise<void> {
+		if (!this.stopped && !this.stream && !this.connecting && Date.now() >= this.retryAt) {
+			this.connect();
+		}
+	}
 
-    private connect(): void {
-        if (this.stopped || this.connecting || this.stream) {
-            return;
-        }
+	private connect(): void {
+		if (this.stopped || this.connecting || this.stream) {
+			return;
+		}
 
-        this.connecting = true;
+		this.connecting = true;
 
-        void this.openStream()
-            .catch((error) => {
-                if (this.stopped) return;
+		void this.openStream()
+			.catch((error) => {
+				if (this.stopped) return;
 
-                console.error('[zelda-notes] unable to start monitor:', error instanceof Error ? error.message : 'unknown');
+				console.error(
+					'[zelda-notes] unable to start monitor:',
+					error instanceof Error ? error.message : 'unknown'
+				);
 
-                this.scheduleRetry();
-            })
-            .finally(() => {
-                this.connecting = false;
-            })
-    }
+				this.scheduleRetry();
+			})
+			.finally(() => {
+				this.connecting = false;
+			});
+	}
 
-    private async openStream(): Promise<void> {
-        const api = await this.getApi();
+	private async openStream(): Promise<void> {
+		const api = await this.getApi();
 
-        if (this.stopped) return;
+		if (this.stopped) return;
 
-        const { stream } = api.createMapSyncEventSource(
-            GAME_IDS[this.game]
-        );
+		const { stream } = api.createMapSyncEventSource(GAME_IDS[this.game]);
 
-        this.stream = stream;
+		this.stream = stream;
 
-        stream.addEventListener('open', () => {
-            if (this.stream !== stream) return;
+		stream.addEventListener('open', () => {
+			if (this.stream !== stream) return;
 
-            this.failures = 0;
-            this.retryAt = 0;
-        })
+			const recovered = this.failures > 0;
+			this.failures = 0;
+			this.retryAt = 0;
+			if (recovered) this.refreshPresence();
+		});
 
-        stream.addEventListener('message', (event) => {
+		stream.addEventListener('message', (event) => {
 			if (this.stopped || this.stream !== stream) return;
 
 			this.handleMessage(event);
@@ -112,35 +118,32 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 		stream.addEventListener('error', (event) => {
 			if (this.stopped || this.stream !== stream) return;
 
-			this.setLocation(null);
-
 			const error = event.error as Error & {
 				response?: { status?: number };
 			};
 
 			const status = error.response?.status;
 
-			// The SSE connection itself may have expired credentials.
 			if (status === 401 || status === 403) {
 				this.stream = null;
 				stream.close();
 
 				this.scheduleRetry();
+				return;
 			}
 
-			// Ordinary connection failures are reconnected by nxapi.
+			this.setLocation(null);
 		});
 	}
 
 	private scheduleRetry(): void {
 		this.failures++;
 
-		const delay = Math.min(
-			30_000 * 2 ** Math.min(this.failures - 1, 5),
-			15 * 60_000
-		);
+		const delay = Math.min(30_000 * 2 ** Math.min(this.failures - 1, 5), 15 * 60_000);
 
 		this.retryAt = Date.now() + delay;
+		this.location = null;
+		this.refreshPresence();
 	}
 
 	private handleMessage(event: MessageEvent<string>): void {
@@ -152,26 +155,16 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 			return;
 		}
 
-		if (
-			!message ||
-			message.messageType !== 'map_sync_player_info'
-		) return;
+		if (!message || message.messageType !== 'map_sync_player_info') return;
 
 		if (message.gameId !== GAME_IDS[this.game]) return;
 
 		const pos = message.playerPos;
 
-		if (
-			!Array.isArray(pos) ||
-			pos.length !== 3 ||
-			!pos.every(Number.isFinite)
-		) return;
+		if (!Array.isArray(pos) || pos.length !== 3 || !pos.every(Number.isFinite)) return;
 
 		if (this.game === 'totk') {
-			const layer =
-				'playerLayer' in message
-					? message.playerLayer
-					: undefined;
+			const layer = 'playerLayer' in message ? message.playerLayer : undefined;
 
 			const region =
 				getTotkVillageRegion(pos, layer) ??
@@ -192,40 +185,29 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 			this.setLocation({
 				region,
 				layer: layer ?? null,
-				name: region
-					? getTotkLocationName(region)
-					: `the ${level}`,
-				image: region
-					? getTotkLocationImage(region)
-					: null
+				name: region ? getTotkLocationName(region) : `the ${level}`,
+				image: region ? getTotkLocationImage(region) : null
 			});
 		} else {
 			const region =
-				getBotwVillageRegion(pos) ??
-				getBotwStableRegion(pos) ??
-				getBotwTowerRegion(pos);
+				getBotwVillageRegion(pos) ?? getBotwStableRegion(pos) ?? getBotwTowerRegion(pos);
 
 			this.setLocation({
 				region,
 				layer: null,
-				name: region
-					? getBotwLocationName(region)
-					: 'Hyrule',
-				image: region
-					? getBotwLocationImage(region)
-					: null
+				name: region ? getBotwLocationName(region) : 'Hyrule',
+				image: region ? getBotwLocationImage(region) : null
 			});
 		}
 	}
 
-	private setLocation(
-		location: ZeldaNotesLocation | null
-	): void {
+	private setLocation(location: ZeldaNotesLocation | null): void {
 		if (
 			this.location?.region === location?.region &&
 			this.location?.layer === location?.layer &&
 			this.location?.name === location?.name
-		) return;
+		)
+			return;
 
 		this.location = location;
 
@@ -243,60 +225,48 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 		stream?.close();
 	}
 
-	callback(
-		activity: DiscordActivity,
-		context: PresenceMonitorContext
-	): DiscordActivity | null {
-		// Authentication failed; use Reef's standard activity.
+	callback(activity: DiscordActivity, context: PresenceMonitorContext): DiscordActivity | null {
 		if (!this.stream && this.failures > 0) {
 			return null;
 		}
 
-		return buildZeldaNotesDiscordActivity(
-			activity,
-			context,
-			this.location
-		);
+		return buildZeldaNotesDiscordActivity(activity, context, this.location);
 	}
-        }
+}
 
 export function buildZeldaNotesDiscordActivity(
-    activity: DiscordActivity,
-    context: PresenceMonitorContext,
-    location: ZeldaNotesLocation | null
+	activity: DiscordActivity,
+	context: PresenceMonitorContext,
+	location: ZeldaNotesLocation | null
 ): DiscordActivity {
-    const presence = context.coralFriend.presence;
+	const presence = context.coralFriend.presence;
 
-    if (!('name' in presence.game)) return activity;
+	if (!('name' in presence.game)) return activity;
 
-    const game = presence.game;
+	const game = presence.game;
 
-    if (!location) {
-        activity.details = 'Exploring Hyrule';
+	if (game.sysDescription.trim() === '' && activity.details) {
+		activity.state = activity.details;
+	}
 
-        return activity;
-    }
+	if (!location) {
+		activity.details = 'Exploring Hyrule';
 
-    activity.details = `Exploring ${location.name}`;
+		return activity;
+	}
 
-    if (location.image) {
-        setLargeImage(
-            activity,
-            location.image,
-            location.name
-        );
+	activity.details = `Exploring ${location.name}`;
 
-        setSmallImage(
-            activity,
-            game.imageUri,
-            game.name
-        );
+	if (location.image) {
+		setLargeImage(activity, location.image, location.name);
 
-        // The small icon now represents the game rather than the user.
-        if (activity.assets) {
-            delete activity.assets.small_url;
-        }
-    }
+		setSmallImage(activity, game.imageUri, game.name);
 
-    return activity;
+		if (activity.assets) {
+			activity.assets.small_url = activity.assets.large_url;
+			delete activity.assets.large_url;
+		}
+	}
+
+	return activity;
 }

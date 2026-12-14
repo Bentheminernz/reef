@@ -67,10 +67,12 @@
 		"jose": "^6.2.9",
 		"lottie-web": "^5.13.0",
 		"marked": "^18.0.13",
+		"nxapi": "file:vendor/nxapi-1.6.1.tgz",
 		"sanitize-html": "^2.17.7",
 		"sharp": "^0.35.5",
 		"splatnet3-types": "^0.2.20231119210145",
 		"tsx": "^4.23.13",
-		"tweetnacl": "^1.0.3"
+		"tweetnacl": "^1.0.3",
+		"zelda-notes-types": "file:vendor/zelda-notes-types-1.0.0.tgz"
 	}
 }

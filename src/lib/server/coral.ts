@@ -19,7 +19,7 @@ import type { GameService } from '$lib/types/game-services';
 import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from 'nxapi/splatnet3';
 import cached from '$lib/utils/cached';
 import { getCoralConfig } from '$lib/server/nxapi-config';
-import { ZeldaNotesApi } from "nxapi/zelda-notes";
+import { ZeldaNotesApi } from 'nxapi/zelda-notes';
 
 type NintendoAccount = typeof nintendoAccount.$inferSelect;
 type SplatnetBotAccount = typeof systemBotUser.$inferSelect;
@@ -256,28 +256,28 @@ function isSplatnetServerError(err: unknown): err is SplatNet3ErrorResponse {
 }
 
 export async function getZeldaNotesApi(
-    accountId: string,
-    expectedNsaId: string,
+	accountId: string,
+	expectedNsaId: string
 ): Promise<ZeldaNotesApi> {
-    const account = await db
-        .select()
-        .from(nintendoAccount)
-        .where(eq(nintendoAccount.id, accountId))
-        .get();
+	const account = await db
+		.select()
+		.from(nintendoAccount)
+		.where(eq(nintendoAccount.id, accountId))
+		.get();
 
-    if (account == null) {
-        throw new Error('Nintendo account not found');
-    }
+	if (account == null) {
+		throw new Error('Nintendo account not found');
+	}
 
-    if (account.nsaId !== expectedNsaId) {
-        throw new Error("nintendo account doesn't match expected account");
-    }
+	if (account.nsaId !== expectedNsaId) {
+		throw new Error('Nintendo Account does not match the presence user');
+	}
 
-    if (!account.nintendoAccountSession?.session_token) {
-        throw new Error('nintendo account session is missing');
-    }
+	if (!account.nintendoAccountSession?.session_token) {
+		throw new Error('Nintendo Account session is missing');
+	}
 
-    const coral = await getCoralApi(account);
+	const coral = await getCoralApi(account);
 
 	const current = await db
 		.select({
@@ -297,14 +297,11 @@ export async function getZeldaNotesApi(
 		throw new Error('Authenticated Coral user does not match presence user');
 	}
 
-	const { zeldaNotesAPI } =
-		await ZeldaNotesApi.createWithCoral(
-			coral,
-			auth.user
-		);
+	const { zeldaNotesAPI } = await ZeldaNotesApi.createWithCoral(coral, auth.user);
 
 	return zeldaNotesAPI;
-   }
+}
+
 function getCoralClient(
 	cacheKey: string,
 	account: CoralAccount,
