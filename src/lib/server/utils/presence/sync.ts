@@ -56,12 +56,11 @@ type Stream = {
 	retryAt: number;
 };
 
-// Only user streams outlive a poll. Each one serialises its own Discord token updates.
 const streams = new Map<string, Stream>();
 
 function enqueue<T>(stream: Stream, task: () => Promise<T>) {
 	const result = stream.tail.then(task);
-	// Allow later updates to run even if this one failed.
+
 	stream.tail = result.then(
 		() => {},
 		() => {}
@@ -97,7 +96,7 @@ function requestRefresh(id: string, stream: Stream, applicationId: string) {
 	stream.pending = true;
 	void enqueue(stream, async () => {
 		stream.pending = false;
-		// Recheck ownership, preferences and the latest Discord token before a push.
+
 		const row = await presenceRows().where(eq(presenceSessions.id, id)).get();
 		if (streams.get(id) !== stream) return;
 		if (!row || !ownsStream(row, stream) || !canMonitor(row.session, stream.monitor.id)) {
@@ -224,7 +223,7 @@ function retryDelay(body: string) {
 		const seconds = JSON.parse(body)?.retry_after;
 		if (typeof seconds === 'number' && seconds > 0) return Math.ceil(seconds * 1000);
 	} catch {
-		// Discord may return a non-JSON rate limit response.
+	    //
 	}
 	return 30_000;
 }
@@ -270,7 +269,6 @@ async function publishActivity(
 			await createDiscordHeadlessSession(discordLinkId, activity);
 		}
 
-		// Settings may have disabled presence while Discord was issuing a new token.
 		if ((await readState())?.mode === 'disabled') {
 			stopStream(id);
 			await endDiscordHeadlessSession(discordLinkId);

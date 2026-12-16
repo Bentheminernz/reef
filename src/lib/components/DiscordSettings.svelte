@@ -341,6 +341,17 @@
 						<span class="mt-0.5 block text-sm opacity-65">
 							{m.settings_discord_zelda_notes_subheading()}
 						</span>
+
+						<span class="text-sm opacity-65">
+							<ParaglideMessage message={m.settings_discord_zelda_notes_disclaimer} inputs={{}}>
+								{#snippet bold({ children })}
+									<strong class="font-bold">{@render children?.()}</strong>
+								{/snippet}
+								{#snippet italic({ children })}
+									<em class="italic">{@render children?.()}</em>
+								{/snippet}
+							</ParaglideMessage>
+						</span>
 					</span>
 
 					<input

@@ -10,6 +10,7 @@ function zelda(game: 'botw' | 'totk') {
 		scope: MonitorScope.USER,
 		service: 'zeldaNotes',
 		platform: PresencePlatform.OUNCE,
+		nameIncludes: 'Nintendo Switch 2 Edition',
 		create: (refresh: () => void, accountId: string, nsaId: string) =>
 			new ZeldaNotesMonitor(refresh, game, () => getZeldaNotesApi(accountId, nsaId))
 	} as const;
@@ -27,6 +28,7 @@ export function getPresenceTitleConfig({ presence }: Friend_4) {
 	if (!id || !(id in titles)) return;
 	const title = titles[id as keyof typeof titles];
 	if ('platform' in title && presence.platform !== title.platform) return;
+	if ('nameIncludes' in title && !presence.game.name.includes(title.nameIncludes)) return;
 	return title;
 }
 
