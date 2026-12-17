@@ -60,7 +60,8 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 	const media = getCoralMedia(locals.nintendoAccount, coral);
 	const webServices = getCoralWebServices(locals.nintendoAccount, coral);
 	const userInfo = getCoralShowSelf(locals.nintendoAccount, coral);
-	const userPlayLog = getCoralShowPlayLog(locals.nintendoAccount, coral);
+    const userPlayLog = getCoralShowPlayLog(locals.nintendoAccount, coral);
+
 	const notifications = getCoralNotifications(locals.nintendoAccount, coral).then((items) =>
 		Promise.all(
 			items.map(async (notification): Promise<Notification> => {
