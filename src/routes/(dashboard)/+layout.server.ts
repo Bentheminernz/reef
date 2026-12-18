@@ -53,7 +53,8 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 
 	depends('app:passkeys');
 	depends('app:media');
-	depends('app:notices');
+    depends('app:notices');
+	depends('app:friends')
 
 	const coral = await getCoralApi(locals.nintendoAccount);
 	const friends = getCoralFriends(locals.nintendoAccount, coral);

@@ -14,6 +14,8 @@
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { baseLocale, getLocale } from '$lib/paraglide/runtime.js';
+	import { enhance } from '$app/forms';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 
 	let { data }: { data: DashboardData } = $props();
 
@@ -57,7 +59,15 @@
 	<p>{m.home_load_notifications_failed()}</p>
 {/await}
 
-<h1 class="text-xl font-bold">{m.home_header_friends()}</h1>
+<div class="flex items-center justify-between gap-2">
+    <h1 class="text-xl font-bold">{m.home_header_friends()}</h1>
+
+    <form method="POST" action="?/refresh" use:enhance>
+        <input value="friends" name="refreshType" hidden />
+        <button type="submit" class="btn btn-sm btn-circle"><RefreshCw size=16 /></button>
+    </form>
+</div>
+
 <div class="grid">
 	{#await data.friends}
 		<div
@@ -110,7 +120,15 @@
 
 <hr class="border-0.5 my-4 border-gray-400/40" />
 
-<h1 class="mb-2 text-xl font-bold">{m.home_header_media()}</h1>
+<div class="flex items-center justify-between gap-2 mb-2">
+    <h1 class="text-xl font-bold">{m.home_header_media()}</h1>
+
+    <form method="POST" action="?/refresh" use:enhance>
+        <input value="media" name="refreshType" hidden />
+        <button type="submit" class="btn btn-sm btn-circle"><RefreshCw size=16 /></button>
+    </form>
+</div>
+
 <div class="grid">
 	{#await data.media}
 		<div

@@ -7,6 +7,8 @@
 	import type { DashboardData } from '../dashboard-data';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
+	import { enhance } from '$app/forms';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 
 	let { data }: { data: DashboardData } = $props();
 
@@ -28,12 +30,18 @@
 	});
 </script>
 
-<button
-	onclick={() => {
-		friendAddModalOpen = true;
-	}}
-	class="btn">{m.friends_add_button()}</button
->
+<div class="flex flex-row justify-between my-2">
+    <button
+    	onclick={() => {
+    		friendAddModalOpen = true;
+    	}}
+    	class="btn">{m.friends_add_button()}</button
+    >
+
+    <form method="POST" action="?/refresh" use:enhance>
+        <button class="btn"><RotateCw /></button>
+    </form>
+</div>
 
 <div class="grid">
 	{#await data.friends}
