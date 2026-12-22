@@ -1,7 +1,7 @@
-import { error } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { resolve } from '$app/paths';
 import { m } from '$lib/paraglide/messages';
+import { nintendoFetch } from '$lib/server/utils/OutboundProxy';
 import sanitizeHtml from 'sanitize-html';
 import type { RequestHandler } from './$types';
 import { httpError } from '$lib/types/errors';
@@ -9,7 +9,7 @@ import { httpError } from '$lib/types/errors';
 const ALLOWED_HOST = 'web-lp1.znc.srv.nintendo.net';
 const FETCH_TIMEOUT_MS = 10_000;
 
-export const GET: RequestHandler = async ({ locals, url, fetch }) => {
+export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.nintendoAccount) {
 		throw httpError('authentication_required');
 	}
@@ -35,7 +35,7 @@ export const GET: RequestHandler = async ({ locals, url, fetch }) => {
 		throw httpError('znca_error');
 	}
 
-	const upstream = await fetch(parsed, {
+	const upstream = await nintendoFetch(parsed, {
 		headers: {
 			'User-Agent': `com.nintendo.znca/${appVersion}(iOS/27.2) WebView`,
 			Accept: 'text/html,application/xhtml+xml'

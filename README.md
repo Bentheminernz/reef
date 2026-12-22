@@ -48,6 +48,7 @@ The app runs at http://localhost:5173.
 | `DISCORD_REDIRECT_URI`         | OAuth redirect, e.g. `http://localhost:5173/api/discord/callback` |
 | `NXAPI_ZNCA_API_CLIENT_ID`     | nxapi-auth service client ID                                      |
 | `NXAPI_ZNCA_API_CLIENT_SECRET` | nxapi-auth service client secret                                  |
+| `NINTENDO_PROXY_URL`           | Optional HTTP CONNECT proxy for all Nintendo-bound requests       |
 | `APP_KEY`                      | Key used to encrypt Nintendo credentials before they are stored   |
 | `APP_KEY_PREVIOUS`             | Optional previous `APP_KEY`, used during key rotation             |
 | `JWT_KEY`                      | Secret used to sign session tokens                                |

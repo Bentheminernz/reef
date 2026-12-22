@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
+import '$lib/server/utils/OutboundProxy';
 import CoralApi, { NintendoAccountSessionAuthorisationCoral } from 'nxapi/coral';
 import { db } from '$lib/server/db';
 import { systemBotUser } from '$lib/server/db/schema';
