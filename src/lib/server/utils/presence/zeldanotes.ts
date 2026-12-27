@@ -41,6 +41,8 @@ type ZeldaNotesLocation =
 const RESPONSE_TIMEOUT_MS = 30_000;
 const MAX_FAILURES = 3;
 
+const EXPLORATION_TERMS = ['Exploring', 'Navigating', 'Traversing', 'Wandering'];
+
 export class ZeldaNotesMonitor extends PresenceMonitor {
 	readonly id = 'zeldaNotes';
 
@@ -263,10 +265,13 @@ export function buildZeldaNotesDiscordActivity(
 
 	if (game.sysDescription.trim() === '' && activity.details) {
 		activity.state = activity.details;
-	}
+    }
+
+    const exploration_term =
+		EXPLORATION_TERMS[Math.floor(Math.random() * EXPLORATION_TERMS.length)] ?? 'Exploring';
 
 	if (!location) {
-		activity.details = 'Exploring Hyrule';
+		activity.details = `${exploration_term} Hyrule`;
 
 		return activity;
 	}
@@ -295,7 +300,7 @@ export function buildZeldaNotesDiscordActivity(
 		setSmallImage(activity, game.imageUri, game.name);
 	}
 
-	activity.details = 'Exploring ' + location_name;
+	activity.details = `${exploration_term} ${location_name}`;
 
 	if (location.game === 'oot' && location.isChild != null) {
 		activity.details += ` as ${location.isChild ? 'Child Link' : 'Adult Link'}`;
