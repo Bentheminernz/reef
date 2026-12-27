@@ -1,4 +1,4 @@
-import { PresencePlatform, PresenceState, type Friend_4 } from 'nxapi/coral';
+import { PresencePlatform, PresenceState, type Friend_4 } from '@benlawrencenz/nxapi/coral';
 import { getSystemBotSplatnetApi, getZeldaNotesApi } from '$lib/server/coral';
 import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
 import { MonitorScope } from './monitor';

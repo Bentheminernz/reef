@@ -1,5 +1,5 @@
 import type { TotkPlayerLayer, MapSyncMessage } from 'zelda-notes-types/types';
-import type { ZeldaNotesApi } from 'nxapi/zelda-notes';
+import type { ZeldaNotesApi } from '@benlawrencenz/nxapi/zelda-notes';
 import {
 	PresenceMonitor,
 	setLargeImage,

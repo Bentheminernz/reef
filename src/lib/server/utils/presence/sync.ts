@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Friend_4 } from 'nxapi/coral';
+import type { Friend_4 } from '@benlawrencenz/nxapi/coral';
 import { db } from '$lib/server/db';
 import {
 	discordLinks,

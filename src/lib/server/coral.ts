@@ -19,7 +19,7 @@ import type { GameService } from '$lib/types/game-services';
 import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from '@benlawrencenz/nxapi/splatnet3';
 import cached from '$lib/utils/cached';
 import { getCoralConfig } from '$lib/server/nxapi-config';
-import { ZeldaNotesApi } from 'nxapi/zelda-notes';
+import { ZeldaNotesApi } from '@benlawrencenz/nxapi/zelda-notes';
 
 type NintendoAccount = typeof nintendoAccount.$inferSelect;
 type SplatnetBotAccount = typeof systemBotUser.$inferSelect;

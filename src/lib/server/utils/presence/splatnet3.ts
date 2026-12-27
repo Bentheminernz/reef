@@ -1,6 +1,4 @@
 import type SplatNet3Api from '@benlawrencenz/nxapi/splatnet3';
-import { PresenceState } from '@benlawrencenz/nxapi/coral';
-import type SplatNet3Api from '@benlawrencenz/nxapi/splatnet3';
 import {
 	BankaraMatchMode,
 	CoopRule,
@@ -151,7 +149,6 @@ function assetImage(assetName: string): string {
 	return SPLATNET_ASSET_IDS[assetName] ?? assetName;
 }
 
-type StageScheduleResult = Awaited<ReturnType<SplatNet3Api['getSchedules']>>['data'];
 const SCHEDULES_CACHE_TTL = 5 * 60 * 1000;
 const FEST_VOTING_CACHE_TTL = 5 * 60 * 1000;
 
