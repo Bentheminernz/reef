@@ -5,7 +5,7 @@ import { db } from '$lib/server/db';
 import { sessions } from '$lib/server/db/schema';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_KEY);
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 export async function createSession(nintendoAccountId: string) {
 	const sessionId = randomUUID();

@@ -1,4 +1,4 @@
-import type { PresencePlatform, PresenceState } from 'nxapi/coral';
+import type { PresencePlatform, PresenceState } from '@benlawrencenz/nxapi/coral';
 
 interface DiscordTokenResponse {
 	token_type: string;

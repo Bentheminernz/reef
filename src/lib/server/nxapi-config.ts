@@ -1,4 +1,4 @@
-import type { CoralAuthData } from 'nxapi/coral';
+import type { CoralAuthData } from '@benlawrencenz/nxapi/coral';
 
 interface NxapiConfigModule {
 	default: {

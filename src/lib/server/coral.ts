@@ -1,13 +1,12 @@
 import { decodeJwt } from 'jose';
 import { and, eq } from 'drizzle-orm';
 import CoralApi, {
-	Coral,
 	type Announcements_4,
 	type CoralAuthData,
 	type Friends_4,
 	type NintendoAccountUserCoral
-} from 'nxapi/coral';
-import { ErrorResponse } from 'nxapi';
+} from '@benlawrencenz/nxapi/coral';
+import { ErrorResponse } from '@benlawrencenz/nxapi';
 import { db } from '$lib/server/db';
 import {
 	friendCodeData,
@@ -17,7 +16,7 @@ import {
 } from '$lib/server/db/schema';
 import { logDataAccess } from '$lib/server/dataAccess';
 import type { GameService } from '$lib/types/game-services';
-import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from 'nxapi/splatnet3';
+import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from '@benlawrencenz/nxapi/splatnet3';
 import cached from '$lib/utils/cached';
 import { getCoralConfig } from '$lib/server/nxapi-config';
 

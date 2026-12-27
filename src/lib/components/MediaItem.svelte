@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Media } from 'nxapi/coral';
+	import type { Media } from '@benlawrencenz/nxapi/coral';
 	import { m } from '$lib/paraglide/messages';
 
 	let { media, selectItem }: { media: Media; selectItem?: (id: string) => void } = $props();

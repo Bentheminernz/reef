@@ -7,7 +7,7 @@
 	import UserRoundPlus from '@lucide/svelte/icons/user-round-plus';
 	import DeleteAccountModal from './DeleteAccountModal.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import type { UserPlayLog } from 'nxapi/coral';
+	import type { UserPlayLog } from '@benlawrencenz/nxapi/coral';
 	import { formatPlayTime } from '$lib/utils/playTime';
 	import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
 

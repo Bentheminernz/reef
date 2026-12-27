@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import '$lib/server/utils/OutboundProxy';
-import { addUserAgent, setClientAuthentication } from 'nxapi';
+import { addUserAgent, setClientAuthentication } from '@benlawrencenz/nxapi';
 import pkg from '../../../package.json';
 
 addUserAgent(`benlawrenceReef/${pkg.version} (+ben@reefpresence.app)`);

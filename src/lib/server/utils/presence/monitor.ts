@@ -1,4 +1,4 @@
-import type { Friend_4 } from 'nxapi/coral';
+import type { Friend_4 } from '@benlawrencenz/nxapi/coral';
 
 import type { DiscordActivity } from '$lib/types/discord-auth';
 

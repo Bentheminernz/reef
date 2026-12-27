@@ -4,7 +4,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { discordLinks, nintendoAccount } from '$lib/server/db/schema';
 import { getCoralApi, getCoralFriends, getSystemBotCoralApi } from '$lib/server/coral';
-import type { FriendCodeUser, Friend_4 } from 'nxapi/coral';
+import type { FriendCodeUser, Friend_4 } from '@benlawrencenz/nxapi/coral';
 import { httpError } from '$lib/types/errors';
 
 function toCodeUser(friend: Friend_4): FriendCodeUser {
