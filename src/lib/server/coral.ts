@@ -5,8 +5,8 @@ import CoralApi, {
 	type CoralAuthData,
 	type Friends_4,
 	type NintendoAccountUserCoral
-} from 'nxapi/coral';
-import { ErrorResponse } from 'nxapi';
+} from '@benlawrencenz/nxapi/coral';
+import { ErrorResponse } from '@benlawrencenz/nxapi';
 import { db } from '$lib/server/db';
 import {
 	friendCodeData,
@@ -16,7 +16,7 @@ import {
 } from '$lib/server/db/schema';
 import { logDataAccess } from '$lib/server/dataAccess';
 import type { GameService } from '$lib/types/game-services';
-import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from 'nxapi/splatnet3';
+import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from '@benlawrencenz/nxapi/splatnet3';
 import cached from '$lib/utils/cached';
 import { getCoralConfig } from '$lib/server/nxapi-config';
 import { ZeldaNotesApi } from 'nxapi/zelda-notes';
@@ -497,7 +497,8 @@ export function clearAccountCaches(accountId: string): void {
 	selfPlayLog.delete(accountId);
 	clients.delete(accountId);
 	creatingClients.delete(accountId);
-	renewingClients.delete(accountId);
+    renewingClients.delete(accountId);
+    coralFetchQueues.delete(accountId);
 
 	for (const key of webServiceTokenFlights.keys()) {
 		if (key.startsWith(`${accountId}:`)) {
@@ -585,7 +586,7 @@ async function createCoralApi(
 	let authData: CoralAuthData;
 	let coral: CoralApi;
 
-	const track = (client: CoralApi) => trackCoralAccess(client, options);
+	const track = (client: CoralApi) => trackCoralAccess(client, cacheKey, options);
 
 	// (for future reference), it seems if the znca_version changes then you cannot
 	// refresh the tokens, and you must make a new coral auth instance
@@ -651,22 +652,36 @@ async function createCoralApi(
 	return coral;
 }
 
-function trackCoralAccess(coral: CoralApi, { logAccountId }: CoralClientOptions): CoralApi {
+const coralFetchQueues = new Map<string, Promise<unknown>>();
+
+function trackCoralAccess(coral: CoralApi, queueKey: string, { logAccountId }: CoralClientOptions): CoralApi {
 	if (logAccountId == null) return coral;
 
 	type CoralFetch = CoralApi['fetch'];
 	const originalFetch = coral.fetch.bind(coral);
 
-	coral.fetch = (async (...args: Parameters<CoralFetch>) => {
-		const [url] = args;
-		try {
-			const result = await originalFetch(...args);
-			void logDataAccess(logAccountId, url.toString(), true).catch(() => undefined);
-			return result;
-		} catch (error) {
-			void logDataAccess(logAccountId, url.toString(), false).catch(() => undefined);
-			throw error;
-		}
+    coral.fetch = (async (...args: Parameters<CoralFetch>) => {
+        const [url] = args;
+        const attempt = async () => {
+            try {
+                const result = await originalFetch(...args);
+                if (logAccountId !== null) {
+                    void logDataAccess(logAccountId, url.toString(), true).catch(() => undefined);
+                }
+
+                return result;
+            } catch (error) {
+                if (logAccountId !== null) {
+                    void logDataAccess(logAccountId, url.toString(), false).catch(() => undefined);
+                }
+                throw error;
+            }
+        };
+
+        const tail = (coralFetchQueues.get(queueKey) ?? Promise.resolve()).then(attempt, attempt);
+        coralFetchQueues.set(queueKey, tail.catch(() => undefined));
+
+        return tail;
 	}) as CoralFetch;
 
 	return coral;

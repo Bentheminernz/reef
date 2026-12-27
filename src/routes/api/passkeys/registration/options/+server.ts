@@ -4,7 +4,7 @@ import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
 import { eq } from 'drizzle-orm';
 import { passkeys } from '$lib/server/db/schema.js';
-import type { CoralAuthData } from 'nxapi/coral';
+import type { CoralAuthData } from '@benlawrencenz/nxapi/coral';
 import { dev } from '$app/environment';
 import { httpError } from '$lib/types/errors.js';
 

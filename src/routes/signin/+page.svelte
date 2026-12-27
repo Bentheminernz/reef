@@ -210,11 +210,6 @@
 				<a class="link link-primary" href={resolve('/privacy')}>{m.common_privacy_policy()}</a>.
 				<br /><br />
 				{m.login_service_provided()}
-				<a
-					class="link link-primary"
-					href="https://markdownpreview.github.io/?https://raw.githubusercontent.com/samuelthomas2774/nxapi-znca-api/refs/heads/docs/docs/end-user-help.md"
-					>{m.login_service_info_link()}</a
-				>
 				<br /><br />
 				{m.login_support()}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->

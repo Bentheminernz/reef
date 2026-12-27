@@ -3,7 +3,7 @@ import type {
 	AnnouncementFriendRequest,
 	AnnouncementOperation,
 	AnnouncementOperationContents
-} from 'nxapi/coral';
+} from '@benlawrencenz/nxapi/coral';
 
 export type NotificationOperationContents = AnnouncementOperationContents & {
 	isFeatured?: boolean;

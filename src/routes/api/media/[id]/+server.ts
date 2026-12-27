@@ -1,8 +1,9 @@
 import type { RequestHandler } from './$types';
 import { getCoralApi, getCoralMedia } from '$lib/server/coral';
+import { nintendoFetch, toResponseBody } from '$lib/server/utils/OutboundProxy';
 import { httpError } from '$lib/types/errors';
 
-export const GET: RequestHandler = async ({ fetch, locals, params }) => {
+export const GET: RequestHandler = async ({ locals, params }) => {
 	if (!locals.nintendoAccount) {
 		throw httpError('authentication_required');
 	}
@@ -15,7 +16,7 @@ export const GET: RequestHandler = async ({ fetch, locals, params }) => {
 		throw httpError('media_not_found');
 	}
 
-	const upstream = await fetch(item.contentUri);
+	const upstream = await nintendoFetch(item.contentUri);
 
 	if (!upstream.ok) {
 		throw httpError('znca_error');
@@ -35,5 +36,5 @@ export const GET: RequestHandler = async ({ fetch, locals, params }) => {
 		headers.set('Content-Length', contentLength);
 	}
 
-	return new Response(upstream.body, { headers });
+	return new Response(toResponseBody(upstream), { headers });
 };

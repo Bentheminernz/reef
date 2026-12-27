@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { decodeJwt } from 'jose';
-import { NintendoAccountSessionAuthorisationCoral } from 'nxapi/coral';
+import { NintendoAccountSessionAuthorisationCoral } from '@benlawrencenz/nxapi/coral';
 import { endDiscordHeadlessSession, revokeDiscordAuth } from '$lib/server/utils/DiscordAuth';
 import { clearAccountCaches } from '$lib/server/coral';
 import { removeBotFriendship } from '$lib/server/utils/NintendoAuth';

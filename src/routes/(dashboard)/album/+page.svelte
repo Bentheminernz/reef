@@ -5,6 +5,8 @@
 	import { fade } from 'svelte/transition';
 	import { m } from '$lib/paraglide/messages';
 	import type { DashboardData } from '../dashboard-data';
+	import { enhance } from '$app/forms';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 
 	let { data }: { data: DashboardData } = $props();
 
@@ -16,6 +18,10 @@
 		modalOpen = true;
 	}
 </script>
+
+<form method="POST" action="?/refresh" use:enhance>
+    <button class="btn"><RotateCw /></button>
+</form>
 
 <div class="mt-4 grid">
 	{#await data.media}

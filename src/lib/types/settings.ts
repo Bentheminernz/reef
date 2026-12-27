@@ -1,5 +1,5 @@
 import type { ActivityPlatform, DiscordActivity, PresenceSnapshot } from './discord-auth';
-import type { CurrentUserPermissions } from 'nxapi/coral';
+import type { CurrentUserPermissions } from '@benlawrencenz/nxapi/coral';
 
 interface FriendCodeSummary {
 	code: string;

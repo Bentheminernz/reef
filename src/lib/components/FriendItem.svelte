@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Friend_4 } from 'nxapi/coral';
+	import type { Friend_4 } from '@benlawrencenz/nxapi/coral';
 	import { m } from '$lib/paraglide/messages';
 	import { timeAgo } from '$lib/utils/timeAgo';
 

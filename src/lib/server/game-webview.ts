@@ -11,6 +11,7 @@ import {
 	type WebviewCookie
 } from '$lib/server/db/schema';
 import { buildWebviewHtml } from '$lib/server/standalone-webview';
+import { nintendoFetch, toResponseBody, toResponseHeaders } from '$lib/server/utils/OutboundProxy';
 import {
 	NOOKLINK_API_ORIGIN,
 	NOOKLINK_DPL_ORIGIN,
@@ -164,9 +165,9 @@ export async function proxyGameWebviewRequest(
 		? undefined
 		: new Uint8Array(await request.arrayBuffer());
 
-	let upstream: Response;
+	let upstream: Awaited<ReturnType<typeof nintendoFetch>>;
 	try {
-		upstream = await fetch(targetUrl, {
+		upstream = await nintendoFetch(targetUrl, {
 			method: request.method,
 			headers,
 			body,
@@ -207,8 +208,9 @@ export async function proxyGameWebviewRequest(
 		else console.info('[NookLinkApi]', diagnostic);
 	}
 
-	await persistResponseCookies(session.id, targetUrl, upstream.headers);
-	const responseHeaders = createBrowserHeaders(upstream.headers);
+	const upstreamHeaders = toResponseHeaders(upstream);
+	await persistResponseCookies(session.id, targetUrl, upstreamHeaders);
+	const responseHeaders = createBrowserHeaders(upstreamHeaders);
 	const location = upstream.headers.get('location');
 	if (location) {
 		try {
@@ -252,7 +254,10 @@ export async function proxyGameWebviewRequest(
 		return new Response(css, { status: upstream.status, headers: responseHeaders });
 	}
 
-	return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+	return new Response(toResponseBody(upstream), {
+		status: upstream.status,
+		headers: responseHeaders
+	});
 }
 
 function createUpstreamHeaders(

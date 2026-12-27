@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
-	import type { Friend_4 } from 'nxapi/coral';
+	import type { Friend_4 } from '@benlawrencenz/nxapi/coral';
 	import { timeAgo } from '$lib/utils/timeAgo';
 	import type { SignupBlockedReason } from '$lib/types/signup';
 	import { m } from '$lib/paraglide/messages';

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import type { Friend_4 } from 'nxapi/coral';
+import type { Friend_4 } from '@benlawrencenz/nxapi/coral';
 import { getCoralApi, getCoralFriends } from '$lib/server/coral';
 import { httpError } from '$lib/types/errors';
 

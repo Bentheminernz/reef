@@ -18,7 +18,7 @@
 		VisibleSystemBotInfo
 	} from '$lib/types/settings';
 	import { appInfo } from '$lib/version';
-	import type { UserPlayLog } from 'nxapi/coral';
+	import type { UserPlayLog } from '@benlawrencenz/nxapi/coral';
 
 	let {
 		friendCode,

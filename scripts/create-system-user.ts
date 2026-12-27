@@ -1,11 +1,12 @@
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import CoralApi, { NintendoAccountSessionAuthorisationCoral } from 'nxapi/coral';
+import '$lib/server/utils/OutboundProxy';
+import CoralApi, { NintendoAccountSessionAuthorisationCoral } from '@benlawrencenz/nxapi/coral';
 import { db } from '$lib/server/db';
 import { systemBotUser } from '$lib/server/db/schema';
-import { addUserAgent } from 'nxapi';
+import { addUserAgent } from '@benlawrencenz/nxapi';
 import { parseArgs } from 'node:util';
-import SplatNet3Api from 'nxapi/splatnet3';
+import SplatNet3Api from '@benlawrencenz/nxapi/splatnet3';
 import pkg from '../package.json';
 
 addUserAgent(`benlawrenceReef/${pkg.version} (+ben@reefpresence.app)`);

@@ -8,8 +8,8 @@ import {
 	text
 } from 'drizzle-orm/sqlite-core';
 import { encryptedJson, encryptedString } from './customTypes';
-import type { NintendoAccountSessionToken } from 'nxapi/nintendo-account';
-import type { CoralAuthData, CurrentUserPermissions } from 'nxapi/coral';
+import type { NintendoAccountSessionToken } from '@benlawrencenz/nxapi/nintendo-account';
+import type { CoralAuthData, CurrentUserPermissions } from '@benlawrencenz/nxapi/coral';
 import { randomUUID } from 'node:crypto';
 import {
 	ActivityPlatform,
@@ -17,7 +17,7 @@ import {
 	type DiscordTokenInfo,
 	type PresenceSnapshot
 } from '$lib/types/discord-auth';
-import type { SplatNet3AuthData } from 'nxapi/splatnet3';
+import type { SplatNet3AuthData } from '@benlawrencenz/nxapi/splatnet3';
 import type { SignupBlockedReason } from '$lib/types/signup';
 import { sql } from 'drizzle-orm';
 

@@ -7,7 +7,7 @@
 	import UserRoundPlus from '@lucide/svelte/icons/user-round-plus';
 	import DeleteAccountModal from './DeleteAccountModal.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import type { UserPlayLog } from 'nxapi/coral';
+	import type { UserPlayLog } from '@benlawrencenz/nxapi/coral';
 	import { formatPlayTime } from '$lib/utils/playTime';
 	import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
 
@@ -86,7 +86,7 @@
 
 		{#await userPlayLog then playLog}
 			<div class="flex items-center gap-4 p-5">
-				<div class="grid size-11 shrink-0 place-items-center rounded-full bg-base-300">
+				<div class="grid size-11 shrink-0 place-items-center rounded-full bg-error/15 text-error">
 					<Gamepad2 />
 				</div>
 

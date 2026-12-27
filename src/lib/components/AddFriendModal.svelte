@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { FriendCodeUser } from 'nxapi/coral';
+	import type { FriendCodeUser } from '@benlawrencenz/nxapi/coral';
 	import formatFriendCode from '$lib/utils/formatFriendCode';
 	import { m } from '$lib/paraglide/messages';
 	import { errorMessage, ReefError } from '$lib/types/errors';
