@@ -1,4 +1,4 @@
-import type { TotkPlayerLayer, MapSyncMessage } from 'zelda-notes-types/types';
+import { type TotkPlayerLayer, type MapSyncMessage, GameId } from 'zelda-notes-types/types';
 import type { ZeldaNotesApi } from '@benlawrencenz/nxapi/zelda-notes';
 import {
 	PresenceMonitor,
@@ -8,11 +8,14 @@ import {
 } from './monitor';
 import type { DiscordActivity } from '$lib/types/discord-auth';
 import {
-	getBotwLocationImage,
-	getBotwLocationName,
+    getBotwLocationImage,
+    getBotwLocationName,
 	getBotwStableRegion,
 	getBotwTowerRegion,
 	getBotwVillageRegion,
+	getOotLocation,
+	getOotLocationImage,
+	getOotLocationName,
 	getTotkAbandonedMineRegion,
 	getTotkLocationImage,
 	getTotkLocationName,
@@ -20,24 +23,20 @@ import {
 	getTotkSkyArchipelagoRegion,
 	getTotkStableRegion,
 	getTotkTowerRegion,
-	getTotkVillageRegion
+	getTotkVillageRegion,
+    type BotwLocationRegionName,
+    type OotLocationId,
+    type TotkLocationRegionName
 } from 'zelda-notes-types/utils';
 
-type ZeldaNotesGame = 'botw' | 'totk';
+type ZeldaNotesGame = 'botw' | 'totk' | 'oot';
 
 type ZeldaNotesStream = ReturnType<ZeldaNotesApi['createMapSyncEventSource']>['stream'];
 
-interface ZeldaNotesLocation {
-	region: string | null;
-	layer: TotkPlayerLayer | null;
-	name: string;
-	image: string | null;
-}
-
-const GAME_IDS = {
-	botw: '0',
-	totk: '1'
-} as const;
+type ZeldaNotesLocation =
+    | { game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number] }
+    | { game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer}
+    | { game: 'oot'; region: OotLocationId | null; stageId: string; zoneId: string; isChild?: boolean };
 
 export class ZeldaNotesMonitor extends PresenceMonitor {
 	readonly id = 'zeldaNotes';
@@ -96,7 +95,7 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 
 		if (this.stopped) return;
 
-		const { stream } = api.createMapSyncEventSource(GAME_IDS[this.game]);
+		const { stream } = api.createMapSyncEventSource(GameId[this.game]);
 
 		this.stream = stream;
 
@@ -157,60 +156,60 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 
 		if (!message || message.messageType !== 'map_sync_player_info') return;
 
-		if (message.gameId !== GAME_IDS[this.game]) return;
+		if (message.gameId !== GameId[this.game]) return;
 
 		const pos = message.playerPos;
 
 		if (!Array.isArray(pos) || pos.length !== 3 || !pos.every(Number.isFinite)) return;
 
-		if (this.game === 'totk') {
-			const layer = 'playerLayer' in message ? message.playerLayer : undefined;
+		if (this.game === 'totk' && message.gameId === GameId.totk) {
+    		const region = getTotkVillageRegion(message.playerPos) ??
+                getTotkStableRegion(message.playerPos) ??
+                getTotkTowerRegion(message.playerPos) ??
+                getTotkAbandonedMineRegion(message.playerPos) ??
+                getTotkSkyArchipelagoRegion(message.playerPos);
 
-			const region =
-				getTotkVillageRegion(pos, layer) ??
-				getTotkStableRegion(pos, layer) ??
-				getTotkTowerRegion(pos, layer) ??
-				getTotkAbandonedMineRegion(pos, layer) ??
-				getTotkSkyArchipelagoRegion(pos, layer);
-
-			const level =
-				layer === 'Ground'
-					? 'Surface'
-					: layer === 'Underground'
-						? 'Depths'
-						: layer === 'Sky'
-							? 'Sky'
-							: getTotkPlayerLevel(pos);
-
-			this.setLocation({
-				region,
-				layer: layer ?? null,
-				name: region ? getTotkLocationName(region) : `the ${level}`,
-				image: region ? getTotkLocationImage(region) : null
+            this.setLocation({
+                game: 'totk',
+                region,
+                coords: message.playerPos,
+				layer: message.playerLayer
 			});
-		} else {
+		} else if (this.game === 'botw' && message.gameId === GameId.botw) {
 			const region =
 				getBotwVillageRegion(pos) ?? getBotwStableRegion(pos) ?? getBotwTowerRegion(pos);
 
-			this.setLocation({
-				region,
-				layer: null,
-				name: region ? getBotwLocationName(region) : 'Hyrule',
-				image: region ? getBotwLocationImage(region) : null
+            this.setLocation({
+                game: 'botw',
+                region,
+				coords: message.playerPos
 			});
+        } else if (this.game === 'oot' && message.gameId === GameId.oot) {
+            const region = getOotLocation(message.stageId, message.zoneId)?.locationId ?? null;
+
+            this.setLocation({
+                game: 'oot',
+                region,
+                stageId: message.stageId,
+                zoneId: message.zoneId,
+                isChild: message.isChild
+            })
 		}
 	}
 
 	private setLocation(location: ZeldaNotesLocation | null): void {
-		if (
-			this.location?.region === location?.region &&
-			this.location?.layer === location?.layer &&
-			this.location?.name === location?.name
-		)
-			return;
+    	const level = location?.game === 'totk'
+                ? location.layer ?? getTotkPlayerLevel(location.coords)
+                : null;
+        const previous_level = this.location?.game === 'totk'
+            ? this.location.layer ?? getTotkPlayerLevel(this.location.coords)
+            : null;
+        if (location?.game === this.location?.game &&
+            location?.region === this.location?.region &&
+            level === previous_level
+        ) return;
 
 		this.location = location;
-
 		this.refreshPresence();
 	}
 
@@ -255,18 +254,35 @@ export function buildZeldaNotesDiscordActivity(
 		return activity;
 	}
 
-	activity.details = `Exploring ${location.name}`;
+	const location_name = location.region
+		? location.game === 'oot'
+			? getOotLocationName(location.region)
+			: location.game === 'totk'
+				? getTotkLocationName(location.region)
+				: getBotwLocationName(location.region)
+		: location.game === 'totk'
+			? `the ${getTotkPlayerLevel(location.coords)}`
+			: 'Hyrule';
 
-	if (location.image) {
-		setLargeImage(activity, location.image, location.name);
+	if (location.region) {
+		setLargeImage(
+			activity,
+			location.game === 'oot'
+				? getOotLocationImage(location.region)
+				: location.game === 'totk'
+					? getTotkLocationImage(location.region)
+					: getBotwLocationImage(location.region),
+			location_name + ' | RPC by Reef'
+		);
 
 		setSmallImage(activity, game.imageUri, game.name);
-
-		if (activity.assets) {
-			activity.assets.small_url = activity.assets.large_url;
-			delete activity.assets.large_url;
-		}
 	}
+
+	activity.details = 'Exploring ' + location_name;
+
+	if (location.game === 'oot' && location.isChild != null) {
+		activity.details += ` as ${location.isChild ? 'Child Link' : 'Adult Link'}`;
+    }
 
 	return activity;
 }

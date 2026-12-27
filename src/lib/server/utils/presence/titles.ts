@@ -5,21 +5,31 @@ import { MonitorScope } from './monitor';
 import { SplatNet3Monitor } from './splatnet3';
 import { ZeldaNotesMonitor } from './zeldanotes';
 
-function zelda(game: 'botw' | 'totk') {
-	return {
-		scope: MonitorScope.USER,
-		service: 'zeldaNotes',
-		platform: PresencePlatform.OUNCE,
-		nameIncludes: 'Nintendo Switch 2 Edition',
-		create: (refresh: () => void, accountId: string, nsaId: string) =>
-			new ZeldaNotesMonitor(refresh, game, () => getZeldaNotesApi(accountId, nsaId))
-	} as const;
+function zelda(
+    game: 'botw' | 'totk' | 'oot',
+    match: { platform?: PresencePlatform; nameIncludes?: string } = {}
+) {
+    return {
+        scope: MonitorScope.USER,
+        service: 'zeldaNotes',
+        create: (refresh: () => void, accountId: string, nsaId: string) =>
+            new ZeldaNotesMonitor(refresh, game, () => getZeldaNotesApi(accountId, nsaId)),
+        ...match
+    } as const;
 }
+
 
 const titles = {
 	'0100c2500fc20000': { scope: MonitorScope.SYSTEM_BOT, service: 'splatnet3' },
-	'01007ef00011e000': zelda('botw'),
-	'0100f2c0115b6000': zelda('totk')
+	'01007ef00011e000': zelda('botw', {
+		platform: PresencePlatform.OUNCE,
+		nameIncludes: 'Nintendo Switch 2 Edition'
+	}),
+	'0100f2c0115b6000': zelda('totk', {
+		platform: PresencePlatform.OUNCE,
+		nameIncludes: 'Nintendo Switch 2 Edition'
+	}),
+	'0400486024dec000': zelda('oot', { platform: PresencePlatform.OUNCE })
 } as const;
 
 export function getPresenceTitleConfig({ presence }: Friend_4) {
