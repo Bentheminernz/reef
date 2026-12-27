@@ -38,6 +38,9 @@ type ZeldaNotesLocation =
     | { game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer}
     | { game: 'oot'; region: OotLocationId | null; stageId: string; zoneId: string; isChild?: boolean };
 
+const RESPONSE_TIMEOUT_MS = 30_000;
+const MAX_FAILURES = 3;
+
 export class ZeldaNotesMonitor extends PresenceMonitor {
 	readonly id = 'zeldaNotes';
 
@@ -48,6 +51,7 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 	private connecting = false;
 	private retryAt = 0;
 	private failures = 0;
+	private lastResponseAt = 0;
 
 	constructor(
 		refreshPresence: () => void,
@@ -62,7 +66,16 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 	}
 
 	async update(): Promise<void> {
-		if (!this.stopped && !this.stream && !this.connecting && Date.now() >= this.retryAt) {
+		if (this.stopped || this.connecting) return;
+
+		if (this.stream && Date.now() - this.lastResponseAt > RESPONSE_TIMEOUT_MS) {
+			const stream = this.stream;
+			this.stream = null;
+			stream.close();
+			this.scheduleRetry();
+		}
+
+		if (!this.stream && Date.now() >= this.retryAt) {
 			this.connect();
 		}
 	}
@@ -98,9 +111,12 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 		const { stream } = api.createMapSyncEventSource(GameId[this.game]);
 
 		this.stream = stream;
+		this.lastResponseAt = Date.now();
 
 		stream.addEventListener('open', () => {
 			if (this.stream !== stream) return;
+
+			this.lastResponseAt = Date.now();
 
 			const recovered = this.failures > 0;
 			this.failures = 0;
@@ -111,6 +127,7 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 		stream.addEventListener('message', (event) => {
 			if (this.stopped || this.stream !== stream) return;
 
+			this.lastResponseAt = Date.now();
 			this.handleMessage(event);
 		});
 
@@ -138,9 +155,9 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 	private scheduleRetry(): void {
 		this.failures++;
 
-		const delay = Math.min(30_000 * 2 ** Math.min(this.failures - 1, 5), 15 * 60_000);
+		const delay = this.failures === 2 ? 10 * 60_000 : 30_000;
 
-		this.retryAt = Date.now() + delay;
+		this.retryAt = this.failures >= MAX_FAILURES ? Infinity : Date.now() + delay;
 		this.location = null;
 		this.refreshPresence();
 	}

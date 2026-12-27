@@ -69,7 +69,6 @@
 		"jose": "^6.2.9",
 		"lottie-web": "^5.13.0",
 		"marked": "^18.0.13",
-		"nxapi": "@benlawrencenz/nxapi",
 		"sanitize-html": "^2.17.7",
 		"sharp": "^0.35.5",
 		"tsx": "^4.23.13",
