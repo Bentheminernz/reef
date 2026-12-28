@@ -1,6 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { and, count, eq, isNull, ne } from 'drizzle-orm';
-import CoralApi, { CoralErrorResponse, CoralStatus, type Friends_4 } from 'nxapi/coral';
+import CoralApi, {
+	CoralErrorResponse,
+	CoralStatus,
+	type Friends_4
+} from '@benlawrencenz/nxapi/coral';
 import { db } from '$lib/server/db';
 import {
 	nintendoAccount,
@@ -18,7 +22,7 @@ import {
 	invalidateCoralFriends
 } from '$lib/server/coral';
 import { acceptPrivacyPolicy, getCurrentPrivacyPolicy } from '$lib/server/policy';
-import type { NintendoAccountSessionToken } from 'nxapi/nintendo-account';
+import type { NintendoAccountSessionToken } from '@benlawrencenz/nxapi/nintendo-account';
 import { ReefError } from '$lib/types/errors';
 
 const FRIEND_LIMIT = 300;

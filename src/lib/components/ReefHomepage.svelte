@@ -33,15 +33,15 @@
 	</div>
 
 	<picture>
-	    <source srcset={ReefDevicesDark} media="(prefers-color-scheme: dark)" />
+		<source srcset={ReefDevicesDark} media="(prefers-color-scheme: dark)" />
 
-    	<img
-    		src={ReefDevicesLight}
-    		alt={m.homepage_preview()}
-    		width="2354"
-    		height="1430"
-    		class="my-6 w-full transition duration-700 ease-out starting:translate-y-4 starting:opacity-0"
-    	/>
+		<img
+			src={ReefDevicesLight}
+			alt={m.homepage_preview()}
+			width="2354"
+			height="1430"
+			class="my-6 w-full transition duration-700 ease-out starting:translate-y-4 starting:opacity-0"
+		/>
 	</picture>
 
 	<footer>

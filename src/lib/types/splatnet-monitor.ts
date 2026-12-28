@@ -1,6 +1,4 @@
-import type { FriendOnlineState, VsMode } from 'splatnet3-types/splatnet3';
-
-/** The SplatNet friend list entry for the user with the given Nintendo Account ID. */
+import type { FriendOnlineState, VsMode } from '@benlawrencenz/splatnet3-types/splatnet3';
 export function splatnetFriendId(nsaId: string): string {
 	return Buffer.from('Friend-' + nsaId).toString('base64');
 }
@@ -41,10 +39,12 @@ export interface SplatNetCoopSetting {
 	coopStage: { name: string; image: { url: string } };
 }
 
-/** The current Splatfest, as shown in the activity. */
+type TricolorStage = { id: string; name: string; image: { url: string } };
+
+/** The current Splatfest, including both versions of the stage schedule query. */
 export interface SplatNetFest {
 	id: string;
-	tricolorStage: { id: string; name: string; image: { url: string } } | null;
+	tricolorStages: { id: string; name: string; image: { url: string } }[] | null;
 }
 
 /** The team a friend has voted for in the current Splatfest. */

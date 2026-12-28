@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { CoralErrorResponse, CoralStatus } from 'nxapi/coral';
+import { CoralErrorResponse, CoralStatus } from '@benlawrencenz/nxapi/coral';
 import { getCoralApi, getCoralFriends } from '$lib/server/coral';
 import { httpError } from '$lib/types/errors';
 

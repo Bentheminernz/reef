@@ -116,6 +116,15 @@ export async function GET({ locals, cookies, url }) {
 			redirect(303, `/settings?discordError=${botFriendship}`);
 		}
 
+		await db
+			.insert(presenceSessions)
+			.values({
+				discordLinkId: link.id
+			})
+			.onConflictDoNothing({
+				target: presenceSessions.discordLinkId
+			});
+
 		invalidateCoralFriends(locals.nintendoAccount.id);
 
 		redirect(303, '/settings');

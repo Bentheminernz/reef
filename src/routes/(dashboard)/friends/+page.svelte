@@ -30,17 +30,17 @@
 	});
 </script>
 
-<div class="flex flex-row justify-between my-2">
-    <button
-    	onclick={() => {
-    		friendAddModalOpen = true;
-    	}}
-    	class="btn">{m.friends_add_button()}</button
-    >
+<div class="my-2 flex flex-row justify-between">
+	<button
+		onclick={() => {
+			friendAddModalOpen = true;
+		}}
+		class="btn">{m.friends_add_button()}</button
+	>
 
-    <form method="POST" action="?/refresh" use:enhance>
-        <button class="btn"><RotateCw /></button>
-    </form>
+	<form method="POST" action="?/refresh" use:enhance>
+		<button class="btn"><RotateCw /></button>
+	</form>
 </div>
 
 <div class="grid">

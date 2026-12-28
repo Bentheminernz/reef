@@ -53,15 +53,15 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 
 	depends('app:passkeys');
 	depends('app:media');
-    depends('app:notices');
-	depends('app:friends')
+	depends('app:notices');
+	depends('app:friends');
 
 	const coral = await getCoralApi(locals.nintendoAccount);
 	const friends = getCoralFriends(locals.nintendoAccount, coral);
 	const media = getCoralMedia(locals.nintendoAccount, coral);
 	const webServices = getCoralWebServices(locals.nintendoAccount, coral);
 	const userInfo = getCoralShowSelf(locals.nintendoAccount, coral);
-    const userPlayLog = getCoralShowPlayLog(locals.nintendoAccount, coral);
+	const userPlayLog = getCoralShowPlayLog(locals.nintendoAccount, coral);
 
 	const notifications = getCoralNotifications(locals.nintendoAccount, coral).then((items) =>
 		Promise.all(
@@ -118,6 +118,7 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 					lastSyncedAt: presenceSessions.lastSyncedAt,
 					platform: presenceSessions.platform,
 					splatnetEnabled: presenceSessions.splatnetEnabled,
+					zeldaNotesEnabled: presenceSessions.zeldaNotesEnabled,
 					eShopButton: presenceSessions.eShopButton,
 					friendButton: presenceSessions.friendButton,
 					showPlaytime: presenceSessions.showPlaytime,

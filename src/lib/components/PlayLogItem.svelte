@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Game } from 'nxapi/coral';
+	import type { Game } from '@benlawrencenz/nxapi/coral';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';

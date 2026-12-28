@@ -53,6 +53,8 @@
 		"vitest-browser-svelte": "^2.1.1"
 	},
 	"dependencies": {
+		"@benlawrencenz/nxapi": "^1.6.2-fork.2",
+		"@benlawrencenz/splatnet3-types": "^0.2.20261226084604",
 		"@inlang/paraglide-js-svelte": "^1.0.4",
 		"@libsql/client": "^0.17.4",
 		"@lucide/svelte": "^1.47.0",
@@ -67,12 +69,11 @@
 		"jose": "^6.2.9",
 		"lottie-web": "^5.13.0",
 		"marked": "^18.0.13",
-		"nxapi": "^1.6.1-next.257",
 		"sanitize-html": "^2.17.7",
 		"sharp": "^0.35.5",
-		"splatnet3-types": "^0.2.20231119210145",
 		"tsx": "^4.23.13",
 		"tweetnacl": "^1.0.3",
-		"undici": "^6.28.1"
+		"undici": "^6.28.1",
+		"zelda-notes-types": "^0.1.0"
 	}
 }

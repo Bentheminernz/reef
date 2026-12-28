@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Media } from 'nxapi/coral';
+	import type { Media } from '@benlawrencenz/nxapi/coral';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { errorMessage, ReefError } from '$lib/types/errors';

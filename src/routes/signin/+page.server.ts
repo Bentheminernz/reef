@@ -1,12 +1,12 @@
-import { NintendoAccountSessionAuthorisationCoral } from 'nxapi/coral';
-import { ErrorResponse } from 'nxapi';
+import { NintendoAccountSessionAuthorisationCoral } from '@benlawrencenz/nxapi/coral';
+import { ErrorResponse } from '@benlawrencenz/nxapi';
 import {
 	NintendoAccountSessionAuthorisationError,
 	type NintendoAccountSessionToken
-} from 'nxapi/nintendo-account';
+} from '@benlawrencenz/nxapi/nintendo-account';
 import type { PageServerLoad, Actions } from './$types';
 import { loginWithSessionToken, systemBotHasRoom } from '$lib/server/utils/NintendoAuth';
-import { createSession } from '$lib/server/session';
+import { createSession, SESSION_TTL_SECONDS } from '$lib/server/session';
 import { dev } from '$app/environment';
 import { redirect } from '@sveltejs/kit';
 import { count, eq } from 'drizzle-orm';
@@ -119,7 +119,8 @@ export const actions: Actions = {
 				httpOnly: true,
 				secure: !dev,
 				sameSite: 'lax',
-				path: '/'
+				path: '/',
+				maxAge: SESSION_TTL_SECONDS
 			});
 		} catch (error) {
 			if (error instanceof ReefError) {

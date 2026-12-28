@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
-	import type { PlayLogPermissions, PresencePermissions } from 'nxapi/coral';
+	import type { PlayLogPermissions, PresencePermissions } from '@benlawrencenz/nxapi/coral';
 	import type { UserPermissionsSummary } from '$lib/types/settings';
 	import { errorMessage, ReefError } from '$lib/types/errors';
 	import { m } from '$lib/paraglide/messages';

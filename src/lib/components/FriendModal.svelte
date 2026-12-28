@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Star from '@lucide/svelte/icons/star';
-	import type { FriendRouteChannel, Friend_4, Game } from 'nxapi/coral';
+	import type { FriendRouteChannel, Friend_4, Game } from '@benlawrencenz/nxapi/coral';
 	import PlayLogItem from './PlayLogItem.svelte';
 	import { timeAgo } from '$lib/utils/timeAgo';
 	import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';

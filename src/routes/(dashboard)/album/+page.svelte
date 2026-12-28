@@ -20,7 +20,7 @@
 </script>
 
 <form method="POST" action="?/refresh" use:enhance>
-    <button class="btn"><RotateCw /></button>
+	<button class="btn"><RotateCw /></button>
 </form>
 
 <div class="mt-4 grid">

@@ -1,19 +1,17 @@
-import { PresenceState } from 'nxapi/coral';
-import type SplatNet3Api from 'nxapi/splatnet3';
+import type SplatNet3Api from '@benlawrencenz/nxapi/splatnet3';
 import {
 	BankaraMatchMode,
 	CoopRule,
 	FestMatchMode,
 	FriendOnlineState
-} from 'splatnet3-types/splatnet3';
-import type { StageScheduleResult } from 'splatnet3-types/splatnet3';
+} from '@benlawrencenz/splatnet3-types/splatnet3';
+import type { StageScheduleResult } from '@benlawrencenz/splatnet3-types/splatnet3';
 
 import type { DiscordActivity } from '$lib/types/discord-auth';
-import getTitleIdFromEcUrl from '$lib/utils/getTitleIdFromEcUrl';
 import {
 	setLargeImage,
 	setSmallImage,
-	type PresenceMonitor,
+	PresenceMonitor,
 	type PresenceMonitorContext
 } from './monitor';
 import {
@@ -29,8 +27,6 @@ import {
 	type SplatNetVsSetting
 } from '$lib/types/splatnet-monitor';
 import cached from '$lib/utils/cached';
-
-const SPLATOON_3_TITLE_ID = '0100c2500fc20000';
 
 const SPLATNET_MATCHING_IMAGE =
 	'https://media1.tenor.com/m/kneuabZg-IIAAAAd/splatoon-splatoon3.gif?animated=true';
@@ -172,7 +168,7 @@ const festVotingStatusCache = new Map<
  * status once per sync run in `update`, then alters the activity in
  * `callback` with their battle mode, rotation rule, stages and more.
  */
-export class SplatNet3Monitor implements PresenceMonitor {
+export class SplatNet3Monitor extends PresenceMonitor {
 	readonly id = 'splatnet3';
 
 	private friends: Map<string, SplatNetFriendWithIcon> | null = null;
@@ -180,66 +176,65 @@ export class SplatNet3Monitor implements PresenceMonitor {
 	private fest: SplatNetFest | null = null;
 	private festVotingStatus: SplatNetFestVotingStatusResult | null = null;
 
-	constructor(private readonly api: SplatNet3Api) {}
+	constructor(private readonly api: SplatNet3Api) {
+		super();
+	}
 
 	async update(): Promise<void> {
+		const { api } = this;
+
 		const [friendsResult, schedules] = await Promise.all([
-			this.api.getFriends(),
-			cached(schedulesCache, this.api.na_country, SCHEDULES_CACHE_TTL, () =>
-				this.api.getSchedules().then((result) => result.data)
+			api.getFriends(),
+
+			cached(schedulesCache, api.na_country, SCHEDULES_CACHE_TTL, () =>
+				api.getSchedules().then((result) => result.data)
 			)
 		]);
 
-		this.friends = new Map(friendsResult.data.friends.nodes.map((friend) => [friend.id, friend]));
-		this.schedules = schedules;
-		this.fest = schedules.currentFest ?? null;
+		const fest = schedules.currentFest ?? null;
 
-		const fest = this.fest;
-
-		this.festVotingStatus =
+		const festVotingStatus =
 			fest == null
 				? null
 				: await cached(
 						festVotingStatusCache,
-						`${this.api.na_country}:${fest.id}`,
+						`${api.na_country}:${fest.id}`,
 						FEST_VOTING_CACHE_TTL,
-						() => this.api.getFestVotingStatus(fest.id).then((result) => result.data)
+						() => api.getFestVotingStatus(fest.id).then((result) => result.data)
 					);
+
+		this.friends = new Map(friendsResult.data.friends.nodes.map((friend) => [friend.id, friend]));
+
+		this.schedules = schedules;
+		this.fest = fest;
+		this.festVotingStatus = festVotingStatus;
 	}
 
-	async callback(
-		activity: DiscordActivity,
-		context: PresenceMonitorContext
-	): Promise<DiscordActivity | null> {
-		if (!context.enabledWebServices.splatnet3) return null;
-
-		const presence = context.coralFriend.presence;
-		const titleId =
-			presence.state === PresenceState.PLAYING || presence.state === PresenceState.ONLINE
-				? getTitleIdFromEcUrl(presence.game.shopUri)
-				: null;
-
-		if (titleId !== SPLATOON_3_TITLE_ID) return null;
-
+	callback(activity: DiscordActivity, context: PresenceMonitorContext): DiscordActivity | null {
 		const friend = this.friends?.get(splatnetFriendId(context.coralFriend.nsaId));
-		if (friend == null || this.schedules == null) return null;
 
-		const vs_setting =
+		if (friend == null || this.schedules == null) {
+			return null;
+		}
+
+		const vsSetting =
 			friend.vsMode == null ? null : getSettingForVsMode(this.schedules, friend.vsMode);
-		const coop_setting =
+
+		const coopSetting =
 			friend.coopRule == null
 				? null
 				: getSettingForCoopRule(this.schedules.coopGroupingSchedule, friend.coopRule);
-		const fest_team_voting_status =
+
+		const festTeamVotingStatus =
 			this.festVotingStatus?.fest.teams.find((team) =>
 				team.votes?.nodes.find((vote) => vote.userIcon.url === friend.userIcon.url)
 			) ?? null;
 
 		return buildSplatNetDiscordActivity(activity, friend, {
-			vsSetting: vs_setting,
-			coopSetting: coop_setting,
+			vsSetting,
+			coopSetting,
 			fest: this.fest,
-			festTeamVotingStatus: fest_team_voting_status
+			festTeamVotingStatus
 		});
 	}
 }
@@ -302,18 +297,22 @@ export function buildSplatNetDiscordActivity(
 				: '') +
 			(friend.onlineState === FriendOnlineState.VS_MODE_MATCHING ? ' (matching)' : '');
 
-		if (friend.vsMode.id === 'VnNNb2RlLTg=' && fest?.tricolorStage) {
-			const tricolour_stage_image = new URL(fest.tricolorStage.image.url);
-			const match = tricolour_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
-			const proxy_stage_image =
-				tricolour_stage_image.host === 'splatoon3.ink'
-					? tricolour_stage_image.href
-					: match
-						? 'https://splatoon3.ink/assets/splatnet/' + match[1]
-						: null;
+		if (friend.vsMode.id === 'VnNNb2RlLTg=') {
+			const tricolor_stage = fest?.tricolorStages?.[0] ?? null;
 
-			if (proxy_stage_image) {
-				setLargeImage(activity, proxy_stage_image, fest.tricolorStage.name);
+			if (tricolor_stage) {
+				const tricolour_stage_image = new URL(tricolor_stage.image.url);
+				const match = tricolour_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
+				const proxy_stage_image =
+					tricolour_stage_image.host === 'splatoon3.ink'
+						? tricolour_stage_image.href
+						: match
+							? 'https://splatoon3.ink/assets/splatnet/' + match[1]
+							: null;
+
+				if (proxy_stage_image) {
+					setLargeImage(activity, proxy_stage_image, tricolor_stage.name);
+				}
 			}
 		}
 

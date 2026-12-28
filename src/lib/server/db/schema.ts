@@ -8,8 +8,8 @@ import {
 	text
 } from 'drizzle-orm/sqlite-core';
 import { encryptedJson, encryptedString } from './customTypes';
-import type { NintendoAccountSessionToken } from 'nxapi/nintendo-account';
-import type { CoralAuthData, CurrentUserPermissions } from 'nxapi/coral';
+import type { NintendoAccountSessionToken } from '@benlawrencenz/nxapi/nintendo-account';
+import type { CoralAuthData, CurrentUserPermissions } from '@benlawrencenz/nxapi/coral';
 import { randomUUID } from 'node:crypto';
 import {
 	ActivityPlatform,
@@ -17,7 +17,7 @@ import {
 	type DiscordTokenInfo,
 	type PresenceSnapshot
 } from '$lib/types/discord-auth';
-import type { SplatNet3AuthData } from 'nxapi/splatnet3';
+import type { SplatNet3AuthData } from '@benlawrencenz/nxapi/splatnet3';
 import type { SignupBlockedReason } from '$lib/types/signup';
 import { sql } from 'drizzle-orm';
 
@@ -196,6 +196,7 @@ export const presenceSessions = sqliteTable('presence_sessions', {
 	activity: text('activity', { mode: 'json' }).$type<DiscordActivity>(),
 	platform: text('platform').$type<ActivityPlatform>().notNull().default(ActivityPlatform.DESKTOP),
 	splatnetEnabled: integer('splatnet_enabled', { mode: 'boolean' }).notNull().default(true),
+	zeldaNotesEnabled: integer('zelda_notes_enabled', { mode: 'boolean' }).notNull().default(false),
 	eShopButton: text('eshop_button', { enum: ['disabled', 'game_icon', 'btn', 'both'] })
 		.notNull()
 		.default('both'),
