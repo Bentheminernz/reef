@@ -8,8 +8,8 @@ import {
 } from './monitor';
 import type { DiscordActivity } from '$lib/types/discord-auth';
 import {
-    getBotwLocationImage,
-    getBotwLocationName,
+	getBotwLocationImage,
+	getBotwLocationName,
 	getBotwStableRegion,
 	getBotwTowerRegion,
 	getBotwVillageRegion,
@@ -24,9 +24,9 @@ import {
 	getTotkStableRegion,
 	getTotkTowerRegion,
 	getTotkVillageRegion,
-    type BotwLocationRegionName,
-    type OotLocationId,
-    type TotkLocationRegionName
+	type BotwLocationRegionName,
+	type OotLocationId,
+	type TotkLocationRegionName
 } from 'zelda-notes-types/utils';
 
 type ZeldaNotesGame = 'botw' | 'totk' | 'oot';
@@ -34,9 +34,20 @@ type ZeldaNotesGame = 'botw' | 'totk' | 'oot';
 type ZeldaNotesStream = ReturnType<ZeldaNotesApi['createMapSyncEventSource']>['stream'];
 
 type ZeldaNotesLocation =
-    | { game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number] }
-    | { game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer}
-    | { game: 'oot'; region: OotLocationId | null; stageId: string; zoneId: string; isChild?: boolean };
+	| { game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number] }
+	| {
+			game: 'totk';
+			region: TotkLocationRegionName | null;
+			coords: [number, number, number];
+			layer?: TotkPlayerLayer;
+	  }
+	| {
+			game: 'oot';
+			region: OotLocationId | null;
+			stageId: string;
+			zoneId: string;
+			isChild?: boolean;
+	  };
 
 const RESPONSE_TIMEOUT_MS = 30_000;
 const MAX_FAILURES = 3;
@@ -182,51 +193,54 @@ export class ZeldaNotesMonitor extends PresenceMonitor {
 		if (!Array.isArray(pos) || pos.length !== 3 || !pos.every(Number.isFinite)) return;
 
 		if (this.game === 'totk' && message.gameId === GameId.totk) {
-    		const region = getTotkVillageRegion(message.playerPos) ??
-                getTotkStableRegion(message.playerPos) ??
-                getTotkTowerRegion(message.playerPos) ??
-                getTotkAbandonedMineRegion(message.playerPos) ??
-                getTotkSkyArchipelagoRegion(message.playerPos);
+			const region =
+				getTotkVillageRegion(message.playerPos) ??
+				getTotkStableRegion(message.playerPos) ??
+				getTotkTowerRegion(message.playerPos) ??
+				getTotkAbandonedMineRegion(message.playerPos) ??
+				getTotkSkyArchipelagoRegion(message.playerPos);
 
-            this.setLocation({
-                game: 'totk',
-                region,
-                coords: message.playerPos,
+			this.setLocation({
+				game: 'totk',
+				region,
+				coords: message.playerPos,
 				layer: message.playerLayer
 			});
 		} else if (this.game === 'botw' && message.gameId === GameId.botw) {
 			const region =
 				getBotwVillageRegion(pos) ?? getBotwStableRegion(pos) ?? getBotwTowerRegion(pos);
 
-            this.setLocation({
-                game: 'botw',
-                region,
+			this.setLocation({
+				game: 'botw',
+				region,
 				coords: message.playerPos
 			});
-        } else if (this.game === 'oot' && message.gameId === GameId.oot) {
-            const region = getOotLocation(message.stageId, message.zoneId)?.locationId ?? null;
+		} else if (this.game === 'oot' && message.gameId === GameId.oot) {
+			const region = getOotLocation(message.stageId, message.zoneId)?.locationId ?? null;
 
-            this.setLocation({
-                game: 'oot',
-                region,
-                stageId: message.stageId,
-                zoneId: message.zoneId,
-                isChild: message.isChild
-            })
+			this.setLocation({
+				game: 'oot',
+				region,
+				stageId: message.stageId,
+				zoneId: message.zoneId,
+				isChild: message.isChild
+			});
 		}
 	}
 
 	private setLocation(location: ZeldaNotesLocation | null): void {
-    	const level = location?.game === 'totk'
-                ? location.layer ?? getTotkPlayerLevel(location.coords)
-                : null;
-        const previous_level = this.location?.game === 'totk'
-            ? this.location.layer ?? getTotkPlayerLevel(this.location.coords)
-            : null;
-        if (location?.game === this.location?.game &&
-            location?.region === this.location?.region &&
-            level === previous_level
-        ) return;
+		const level =
+			location?.game === 'totk' ? (location.layer ?? getTotkPlayerLevel(location.coords)) : null;
+		const previous_level =
+			this.location?.game === 'totk'
+				? (this.location.layer ?? getTotkPlayerLevel(this.location.coords))
+				: null;
+		if (
+			location?.game === this.location?.game &&
+			location?.region === this.location?.region &&
+			level === previous_level
+		)
+			return;
 
 		this.location = location;
 		this.refreshPresence();
@@ -265,9 +279,9 @@ export function buildZeldaNotesDiscordActivity(
 
 	if (game.sysDescription.trim() === '' && activity.details) {
 		activity.state = activity.details;
-    }
+	}
 
-    const exploration_term =
+	const exploration_term =
 		EXPLORATION_TERMS[Math.floor(Math.random() * EXPLORATION_TERMS.length)] ?? 'Exploring';
 
 	if (!location) {
@@ -304,7 +318,7 @@ export function buildZeldaNotesDiscordActivity(
 
 	if (location.game === 'oot' && location.isChild != null) {
 		activity.details += ` as ${location.isChild ? 'Child Link' : 'Adult Link'}`;
-    }
+	}
 
 	return activity;
 }

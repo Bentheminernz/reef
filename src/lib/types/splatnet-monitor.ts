@@ -43,8 +43,8 @@ type TricolorStage = { id: string; name: string; image: { url: string } };
 
 /** The current Splatfest, including both versions of the stage schedule query. */
 export interface SplatNetFest {
-    id: string;
-    tricolorStages: { id: string; name: string; image: { url: string } }[] | null;
+	id: string;
+	tricolorStages: { id: string; name: string; image: { url: string } }[] | null;
 }
 
 /** The team a friend has voted for in the current Splatfest. */

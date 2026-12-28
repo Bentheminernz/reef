@@ -1,7 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { eq } from 'drizzle-orm';
-import type { CurrentUserPermissions, PlayLogPermissions, PresencePermissions } from '@benlawrencenz/nxapi/coral';
+import type {
+	CurrentUserPermissions,
+	PlayLogPermissions,
+	PresencePermissions
+} from '@benlawrencenz/nxapi/coral';
 import { db } from '$lib/server/db';
 import { nintendoAccount } from '$lib/server/db/schema';
 import { getCoralApi } from '$lib/server/coral';

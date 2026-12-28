@@ -6,18 +6,17 @@ import { SplatNet3Monitor } from './splatnet3';
 import { ZeldaNotesMonitor } from './zeldanotes';
 
 function zelda(
-    game: 'botw' | 'totk' | 'oot',
-    match: { platform?: PresencePlatform; nameIncludes?: string } = {}
+	game: 'botw' | 'totk' | 'oot',
+	match: { platform?: PresencePlatform; nameIncludes?: string } = {}
 ) {
-    return {
-        scope: MonitorScope.USER,
-        service: 'zeldaNotes',
-        create: (refresh: () => void, accountId: string, nsaId: string) =>
-            new ZeldaNotesMonitor(refresh, game, () => getZeldaNotesApi(accountId, nsaId)),
-        ...match
-    } as const;
+	return {
+		scope: MonitorScope.USER,
+		service: 'zeldaNotes',
+		create: (refresh: () => void, accountId: string, nsaId: string) =>
+			new ZeldaNotesMonitor(refresh, game, () => getZeldaNotesApi(accountId, nsaId)),
+		...match
+	} as const;
 }
-
 
 const titles = {
 	'0100c2500fc20000': { scope: MonitorScope.SYSTEM_BOT, service: 'splatnet3' },

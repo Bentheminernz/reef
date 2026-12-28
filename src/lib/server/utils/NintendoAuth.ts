@@ -1,6 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { and, count, eq, isNull, ne } from 'drizzle-orm';
-import CoralApi, { CoralErrorResponse, CoralStatus, type Friends_4 } from '@benlawrencenz/nxapi/coral';
+import CoralApi, {
+	CoralErrorResponse,
+	CoralStatus,
+	type Friends_4
+} from '@benlawrencenz/nxapi/coral';
 import { db } from '$lib/server/db';
 import {
 	nintendoAccount,

@@ -223,7 +223,7 @@ function retryDelay(body: string) {
 		const seconds = JSON.parse(body)?.retry_after;
 		if (typeof seconds === 'number' && seconds > 0) return Math.ceil(seconds * 1000);
 	} catch {
-	    //
+		//
 	}
 	return 30_000;
 }

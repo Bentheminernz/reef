@@ -297,24 +297,24 @@ export function buildSplatNetDiscordActivity(
 				: '') +
 			(friend.onlineState === FriendOnlineState.VS_MODE_MATCHING ? ' (matching)' : '');
 
-        if (friend.vsMode.id === 'VnNNb2RlLTg=') {
-            const tricolor_stage = fest?.tricolorStages?.[0] ?? null;
+		if (friend.vsMode.id === 'VnNNb2RlLTg=') {
+			const tricolor_stage = fest?.tricolorStages?.[0] ?? null;
 
-            if (tricolor_stage) {
-                const tricolour_stage_image = new URL(tricolor_stage.image.url);
-                const match = tricolour_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
-                const proxy_stage_image =
-                    tricolour_stage_image.host === 'splatoon3.ink'
-                        ? tricolour_stage_image.href
-                        : match
-                            ? 'https://splatoon3.ink/assets/splatnet/' + match[1]
-                            : null;
+			if (tricolor_stage) {
+				const tricolour_stage_image = new URL(tricolor_stage.image.url);
+				const match = tricolour_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
+				const proxy_stage_image =
+					tricolour_stage_image.host === 'splatoon3.ink'
+						? tricolour_stage_image.href
+						: match
+							? 'https://splatoon3.ink/assets/splatnet/' + match[1]
+							: null;
 
-                if (proxy_stage_image) {
-                    setLargeImage(activity, proxy_stage_image, tricolor_stage.name);
-                }
-            }
-        }
+				if (proxy_stage_image) {
+					setLargeImage(activity, proxy_stage_image, tricolor_stage.name);
+				}
+			}
+		}
 
 		if (setting) {
 			// In the second half the player may be in a Tricolour battle if either:

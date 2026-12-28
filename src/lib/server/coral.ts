@@ -16,7 +16,10 @@ import {
 } from '$lib/server/db/schema';
 import { logDataAccess } from '$lib/server/dataAccess';
 import type { GameService } from '$lib/types/game-services';
-import SplatNet3Api, { type SplatNet3AuthData, SplatNet3ErrorResponse } from '@benlawrencenz/nxapi/splatnet3';
+import SplatNet3Api, {
+	type SplatNet3AuthData,
+	SplatNet3ErrorResponse
+} from '@benlawrencenz/nxapi/splatnet3';
 import cached from '$lib/utils/cached';
 import { getCoralConfig } from '$lib/server/nxapi-config';
 import { ZeldaNotesApi } from '@benlawrencenz/nxapi/zelda-notes';
@@ -497,8 +500,8 @@ export function clearAccountCaches(accountId: string): void {
 	selfPlayLog.delete(accountId);
 	clients.delete(accountId);
 	creatingClients.delete(accountId);
-    renewingClients.delete(accountId);
-    coralFetchQueues.delete(accountId);
+	renewingClients.delete(accountId);
+	coralFetchQueues.delete(accountId);
 
 	for (const key of webServiceTokenFlights.keys()) {
 		if (key.startsWith(`${accountId}:`)) {
@@ -654,34 +657,41 @@ async function createCoralApi(
 
 const coralFetchQueues = new Map<string, Promise<unknown>>();
 
-function trackCoralAccess(coral: CoralApi, queueKey: string, { logAccountId }: CoralClientOptions): CoralApi {
+function trackCoralAccess(
+	coral: CoralApi,
+	queueKey: string,
+	{ logAccountId }: CoralClientOptions
+): CoralApi {
 	if (logAccountId == null) return coral;
 
 	type CoralFetch = CoralApi['fetch'];
 	const originalFetch = coral.fetch.bind(coral);
 
-    coral.fetch = (async (...args: Parameters<CoralFetch>) => {
-        const [url] = args;
-        const attempt = async () => {
-            try {
-                const result = await originalFetch(...args);
-                if (logAccountId !== null) {
-                    void logDataAccess(logAccountId, url.toString(), true).catch(() => undefined);
-                }
+	coral.fetch = (async (...args: Parameters<CoralFetch>) => {
+		const [url] = args;
+		const attempt = async () => {
+			try {
+				const result = await originalFetch(...args);
+				if (logAccountId !== null) {
+					void logDataAccess(logAccountId, url.toString(), true).catch(() => undefined);
+				}
 
-                return result;
-            } catch (error) {
-                if (logAccountId !== null) {
-                    void logDataAccess(logAccountId, url.toString(), false).catch(() => undefined);
-                }
-                throw error;
-            }
-        };
+				return result;
+			} catch (error) {
+				if (logAccountId !== null) {
+					void logDataAccess(logAccountId, url.toString(), false).catch(() => undefined);
+				}
+				throw error;
+			}
+		};
 
-        const tail = (coralFetchQueues.get(queueKey) ?? Promise.resolve()).then(attempt, attempt);
-        coralFetchQueues.set(queueKey, tail.catch(() => undefined));
+		const tail = (coralFetchQueues.get(queueKey) ?? Promise.resolve()).then(attempt, attempt);
+		coralFetchQueues.set(
+			queueKey,
+			tail.catch(() => undefined)
+		);
 
-        return tail;
+		return tail;
 	}) as CoralFetch;
 
 	return coral;
