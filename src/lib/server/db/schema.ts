@@ -1,11 +1,13 @@
 import {
 	blob,
 	check,
+	foreignKey,
 	index,
 	integer,
 	primaryKey,
 	sqliteTable,
-	text
+	text,
+    unique
 } from 'drizzle-orm/sqlite-core';
 import { encryptedJson, encryptedString } from './customTypes';
 import type { NintendoAccountSessionToken } from '@benlawrencenz/nxapi/nintendo-account';
@@ -44,7 +46,7 @@ export const nintendoAccount = sqliteTable(
 			'nintendo_account_session'
 		),
 		coralAuthData: encryptedJson<CoralAuthData>('nintendo_accounts')('coral_auth_data'),
-		systemBotUserId: text('system_bot_user_id').references(() => systemBotUser.id),
+        systemBotUserId: text('system_bot_user_id').references(() => systemBotUser.id),
 		botFriendshipBlocked: integer('bot_friendship_blocked', { mode: 'boolean' })
 			.notNull()
 			.default(false),
@@ -318,4 +320,50 @@ export const siteSetting = sqliteTable(
 			.default('https://discord.gg/bmCyVeF6Vw')
 	},
 	(table) => [check('site_settings_singleton', sql`${table.id} = 1`)]
+);
+
+export const userPlayLog = sqliteTable('user_play_log', {
+    nintendoAccountId: text('nintendo_account_id')
+        .notNull()
+        .references(() => nintendoAccount.id, { onDelete: 'cascade' }),
+    titleId: text('title_id').notNull(),
+    imageUrl: text('image_url').notNull(),
+    name: text('name').notNull(),
+    firstPlayedAt: integer('first_played_at', { mode: 'timestamp' }).notNull(),
+    totalPlayTime: integer('total_play_time').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' })
+}, (table) => [primaryKey({ columns: [table.nintendoAccountId, table.titleId] })]
+);
+
+export const widgetSelectedGame = sqliteTable(
+	'widget_selected_games',
+	{
+		id: text('id')
+			.primaryKey()
+			.$defaultFn(() => randomUUID()),
+		nintendoAccountId: text('nintendo_account_id')
+			.notNull()
+			.references(() => nintendoAccount.id, { onDelete: 'cascade' }),
+		titleId: text('title_id').notNull(),
+		slot: integer('slot').notNull(),
+		iconUrl: text('icon_url'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		updatedAt: integer('updated_at', { mode: 'timestamp' })
+	},
+	(table) => [
+		unique('widget_selected_games_account_slot_unq').on(
+			table.nintendoAccountId,
+			table.slot
+		),
+		index('widget_selected_games_title_idx').on(table.titleId),
+		check('widget_selected_games_slot_range', sql`${table.slot} between 1 and 4`),
+		foreignKey({
+			columns: [table.nintendoAccountId, table.titleId],
+			foreignColumns: [userPlayLog.nintendoAccountId, userPlayLog.titleId],
+			name: 'widget_selected_games_play_log_fk'
+		}).onDelete('cascade')
+	]
 );

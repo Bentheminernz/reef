@@ -440,6 +440,7 @@
 			<SettingsPage
 				friendCode={data.friendCodeData}
 				userPlayLog={data.userPlayLog}
+				userInfo={data.userInfo}
 				passkeys={data.passkeys}
 				discordLink={data.discordLink}
 				presenceSession={data.presenceSession}

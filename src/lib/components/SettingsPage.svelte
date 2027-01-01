@@ -18,11 +18,12 @@
 		VisibleSystemBotInfo
 	} from '$lib/types/settings';
 	import { appInfo } from '$lib/version';
-	import type { UserPlayLog } from '@benlawrencenz/nxapi/coral';
+	import type { CurrentUser, UserPlayLog } from '@benlawrencenz/nxapi/coral';
 
 	let {
 		friendCode,
 		userPlayLog,
+		userInfo,
 		passkeys,
 		discordLink,
 		presenceSession,
@@ -38,6 +39,7 @@
 	}: {
 		friendCode?: FriendCodeSummary;
 		userPlayLog: UserPlayLog | Promise<UserPlayLog>;
+		userInfo: CurrentUser<boolean> | Promise<CurrentUser<boolean> | null> | null;
 		passkeys: PasskeySummary[];
 		discordLink?: DiscordLinkSummary;
 		presenceSession?: PresenceSessionSummary;
@@ -72,6 +74,9 @@
 		<PasskeySettings {passkeys} />
 		<DiscordSettings
 			{discordLink}
+			{friendCode}
+			{userPlayLog}
+			{userInfo}
 			{presenceSession}
 			{visibleSystemBotInfo}
 			{userPermissions}
