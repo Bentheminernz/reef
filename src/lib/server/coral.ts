@@ -4,6 +4,7 @@ import CoralApi, {
 	type Announcements_4,
 	type CoralAuthData,
 	type Friends_4,
+	type Game,
 	type NintendoAccountUserCoral,
 	type UserPlayLog
 } from '@benlawrencenz/nxapi/coral';
@@ -398,8 +399,10 @@ export function getCoralShowPlayLog(
 	});
 }
 
-export async function syncPlayLog(accountId: string, log: UserPlayLog): Promise<void> {
-	const rows = log
+export async function syncPlayLog(accountId: string, log: UserPlayLog | Game): Promise<void> {
+    const games = Array.isArray(log) ? log : [log]
+
+	const rows = games
 		.map((game) => {
 			const titleId = getTitleIdFromEcUrl(game.shopUri);
 
