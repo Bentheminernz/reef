@@ -27,6 +27,7 @@ import {
 	type PresenceService
 } from './monitor';
 import { getPresenceTitleConfig } from './titles';
+import { syncPlayLog } from '$lib/server/coral';
 
 export function presenceRows() {
 	return db
@@ -169,7 +170,7 @@ export async function syncSession(
 }
 
 async function refreshPresence(
-	{ session, friendCodeURL }: Row,
+	{ session, accountId, friendCodeURL }: Row,
 	friend: Friend_4,
 	applicationId: string,
 	monitor: PresenceMonitor | null,
@@ -202,7 +203,15 @@ async function refreshPresence(
 			await db
 				.update(presenceSessions)
 				.set({ presence, startedAt })
-				.where(eq(presenceSessions.id, session.id));
+                .where(eq(presenceSessions.id, session.id));
+
+            if (presence.game != null) {
+                try {
+                    await syncPlayLog(accountId, presence.game);
+                } catch (err) {
+                    console.error(`presence sync, failed to sync log for ${session.id}, cause: `, err)
+                }
+			}
 		}
 	}
 	if (session.needsReauth) return 'reauth';

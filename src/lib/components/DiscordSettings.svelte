@@ -3,6 +3,7 @@
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type {
 		DiscordLinkSummary,
+		FriendCodeSummary,
 		PresenceSessionSummary,
 		UserPermissionsSummary,
 		VisibleSystemBotInfo
@@ -12,6 +13,8 @@
 	import CircleX from '@lucide/svelte/icons/circle-x';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import UnlinkDiscordModal from './UnlinkDiscordModal.svelte';
+	import DiscordWidgetConfigModal from './DiscordWidgetConfigModal.svelte';
+	import type { CurrentUser, UserPlayLog } from '@benlawrencenz/nxapi/coral';
 	import { resolve } from '$app/paths';
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -20,23 +23,34 @@
 
 	let {
 		discordLink,
+		friendCode = null,
+		userPlayLog,
+		userInfo,
 		presenceSession,
 		visibleSystemBotInfo,
 		userPermissions,
 		discordEnrolmentsEnabled,
+		discordWidgetEnabled,
 		systemBotCapacityAvailable = true,
-		discordLinkError = null
+		discordLinkError = null,
+		isAdmin = false,
 	}: {
 		discordLink?: DiscordLinkSummary;
+		friendCode?: FriendCodeSummary | null;
+		userPlayLog: UserPlayLog | Promise<UserPlayLog>;
+		userInfo: CurrentUser<boolean> | Promise<CurrentUser<boolean> | null> | null;
 		presenceSession?: PresenceSessionSummary;
 		visibleSystemBotInfo?: VisibleSystemBotInfo | null;
 		userPermissions?: UserPermissionsSummary | null;
 		discordEnrolmentsEnabled: boolean;
+		discordWidgetEnabled: boolean;
 		systemBotCapacityAvailable?: boolean;
 		discordLinkError?: string | null;
+		isAdmin?: boolean | null;
 	} = $props();
 
 	let unlinkOpen = $state(false);
+	let widgetConfigOpen = $state(false);
 	let linking = $state(false);
 	let message = $state('');
 	let splatnetEnabledHidden = $state<HTMLInputElement>();
@@ -444,6 +458,27 @@
 				</label>
 			</form>
 
+			{#if discordWidgetEnabled || isAdmin}
+    			<div class="border-t border-base-300"></div>
+
+    			<div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+    				<span class="min-w-0 flex-1">
+    					<span class="block font-semibold">Widget games</span>
+    					<span class="mt-0.5 block text-sm opacity-65">
+    						Choose up to 4 games to show in your Discord widget.
+    					</span>
+    				</span>
+
+    				<button
+    					class="btn w-full btn-outline btn-sm sm:w-auto"
+    					type="button"
+    					onclick={() => (widgetConfigOpen = true)}
+    				>
+    					Configure
+    				</button>
+    			</div>
+			{/if}
+
 			<div class="border-t border-base-300"></div>
 
 			{#if !presenceEnabled}
@@ -564,4 +599,15 @@
 	{/if}
 
 	<UnlinkDiscordModal bind:open={unlinkOpen} discordUsername={discordLink?.discordUsername} />
+
+	{#await userPlayLog then logs}
+		{#await userInfo then user}
+			<DiscordWidgetConfigModal
+				bind:open={widgetConfigOpen}
+				userPlayLogs={logs}
+				{user}
+				{friendCode}
+			/>
+		{/await}
+	{/await}
 </section>

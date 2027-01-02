@@ -18,11 +18,12 @@
 		VisibleSystemBotInfo
 	} from '$lib/types/settings';
 	import { appInfo } from '$lib/version';
-	import type { UserPlayLog } from '@benlawrencenz/nxapi/coral';
+	import type { CurrentUser, UserPlayLog } from '@benlawrencenz/nxapi/coral';
 
 	let {
 		friendCode,
 		userPlayLog,
+		userInfo,
 		passkeys,
 		discordLink,
 		presenceSession,
@@ -33,11 +34,13 @@
 		discordInviteLink = 'https://discord.gg/bmCyVeF6Vw',
 		userPermissions,
 		discordEnrolmentsEnabled,
+		discordWidgetEnabled,
 		systemBotCapacityAvailable,
 		discordLinkError = null
 	}: {
 		friendCode?: FriendCodeSummary;
 		userPlayLog: UserPlayLog | Promise<UserPlayLog>;
+		userInfo: CurrentUser<boolean> | Promise<CurrentUser<boolean> | null> | null;
 		passkeys: PasskeySummary[];
 		discordLink?: DiscordLinkSummary;
 		presenceSession?: PresenceSessionSummary;
@@ -48,6 +51,7 @@
 		discordInviteLink?: string;
 		userPermissions?: UserPermissionsSummary | null;
 		discordEnrolmentsEnabled: boolean;
+		discordWidgetEnabled: boolean;
 		systemBotCapacityAvailable?: boolean;
 		discordLinkError?: string | null;
 	} = $props();
@@ -72,12 +76,17 @@
 		<PasskeySettings {passkeys} />
 		<DiscordSettings
 			{discordLink}
+			{friendCode}
+			{userPlayLog}
+			{userInfo}
 			{presenceSession}
 			{visibleSystemBotInfo}
 			{userPermissions}
 			{discordEnrolmentsEnabled}
+			{discordWidgetEnabled}
 			{systemBotCapacityAvailable}
 			{discordLinkError}
+			{isAdmin}
 		/>
 		<PrivacySettings {userPermissions} />
 		<DataAccessLogsSettings {dataAccessLogs} />

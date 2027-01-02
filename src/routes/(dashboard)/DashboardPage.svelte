@@ -440,6 +440,7 @@
 			<SettingsPage
 				friendCode={data.friendCodeData}
 				userPlayLog={data.userPlayLog}
+				userInfo={data.userInfo}
 				passkeys={data.passkeys}
 				discordLink={data.discordLink}
 				presenceSession={data.presenceSession}
@@ -449,6 +450,7 @@
 				adminSettings={data.adminSettings}
 				userPermissions={data.userPermissions}
 				discordEnrolmentsEnabled={data.discordEnrolmentEnabled}
+				discordWidgetEnabled={data.discordWidgetEnabled}
 				systemBotCapacityAvailable={data.systemBotCapacityAvailable}
 				discordLinkError={data.discordLinkError}
 			/>
