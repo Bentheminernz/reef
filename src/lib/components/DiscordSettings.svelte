@@ -32,7 +32,8 @@
 		discordEnrolmentsEnabled,
 		discordWidgetEnabled,
 		systemBotCapacityAvailable = true,
-		discordLinkError = null
+		discordLinkError = null,
+		isAdmin = false,
 	}: {
 		discordLink?: DiscordLinkSummary;
 		friendCode?: FriendCodeSummary | null;
@@ -45,6 +46,7 @@
 		discordWidgetEnabled: boolean;
 		systemBotCapacityAvailable?: boolean;
 		discordLinkError?: string | null;
+		isAdmin?: boolean | null;
 	} = $props();
 
 	let unlinkOpen = $state(false);
@@ -456,7 +458,7 @@
 				</label>
 			</form>
 
-			{#if discordWidgetEnabled}
+			{#if discordWidgetEnabled || isAdmin}
     			<div class="border-t border-base-300"></div>
 
     			<div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">

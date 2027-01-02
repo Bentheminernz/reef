@@ -86,6 +86,7 @@
 			{discordWidgetEnabled}
 			{systemBotCapacityAvailable}
 			{discordLinkError}
+			{isAdmin}
 		/>
 		<PrivacySettings {userPermissions} />
 		<DataAccessLogsSettings {dataAccessLogs} />
