@@ -7,7 +7,7 @@ import {
 	primaryKey,
 	sqliteTable,
 	text,
-    unique
+	unique
 } from 'drizzle-orm/sqlite-core';
 import { encryptedJson, encryptedString } from './customTypes';
 import type { NintendoAccountSessionToken } from '@benlawrencenz/nxapi/nintendo-account';
@@ -46,7 +46,7 @@ export const nintendoAccount = sqliteTable(
 			'nintendo_account_session'
 		),
 		coralAuthData: encryptedJson<CoralAuthData>('nintendo_accounts')('coral_auth_data'),
-        systemBotUserId: text('system_bot_user_id').references(() => systemBotUser.id),
+		systemBotUserId: text('system_bot_user_id').references(() => systemBotUser.id),
 		botFriendshipBlocked: integer('bot_friendship_blocked', { mode: 'boolean' })
 			.notNull()
 			.default(false),
@@ -314,7 +314,8 @@ export const siteSetting = sqliteTable(
 		discordEnrolmentEnabled: integer('discord_enrolment_enabled', { mode: 'boolean' })
 			.notNull()
 			.default(false),
-		discordEnrolmentLimit: integer('discord_enrolment_limit').notNull().default(100),
+        discordEnrolmentLimit: integer('discord_enrolment_limit').notNull().default(100),
+		discordWidgetEnabled: integer('discord_widget_enabled', { mode: 'boolean' }).notNull().default(true),
 		discordInviteLink: text('discord_invite_link')
 			.notNull()
 			.default('https://discord.gg/bmCyVeF6Vw')
@@ -322,18 +323,23 @@ export const siteSetting = sqliteTable(
 	(table) => [check('site_settings_singleton', sql`${table.id} = 1`)]
 );
 
-export const userPlayLog = sqliteTable('user_play_log', {
-    nintendoAccountId: text('nintendo_account_id')
-        .notNull()
-        .references(() => nintendoAccount.id, { onDelete: 'cascade' }),
-    titleId: text('title_id').notNull(),
-    imageUrl: text('image_url').notNull(),
-    name: text('name').notNull(),
-    firstPlayedAt: integer('first_played_at', { mode: 'timestamp' }).notNull(),
-    totalPlayTime: integer('total_play_time').notNull(),
-    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
-}, (table) => [primaryKey({ columns: [table.nintendoAccountId, table.titleId] })]
+export const userPlayLog = sqliteTable(
+	'user_play_log',
+	{
+		nintendoAccountId: text('nintendo_account_id')
+			.notNull()
+			.references(() => nintendoAccount.id, { onDelete: 'cascade' }),
+		titleId: text('title_id').notNull(),
+		imageUrl: text('image_url').notNull(),
+		name: text('name').notNull(),
+		firstPlayedAt: integer('first_played_at', { mode: 'timestamp' }).notNull(),
+		totalPlayTime: integer('total_play_time').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		updatedAt: integer('updated_at', { mode: 'timestamp' })
+	},
+	(table) => [primaryKey({ columns: [table.nintendoAccountId, table.titleId] })]
 );
 
 export const widgetSelectedGame = sqliteTable(
@@ -354,10 +360,7 @@ export const widgetSelectedGame = sqliteTable(
 		updatedAt: integer('updated_at', { mode: 'timestamp' })
 	},
 	(table) => [
-		unique('widget_selected_games_account_slot_unq').on(
-			table.nintendoAccountId,
-			table.slot
-		),
+		unique('widget_selected_games_account_slot_unq').on(table.nintendoAccountId, table.slot),
 		index('widget_selected_games_title_idx').on(table.titleId),
 		check('widget_selected_games_slot_range', sql`${table.slot} between 1 and 4`),
 		foreignKey({

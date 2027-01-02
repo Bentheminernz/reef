@@ -231,7 +231,8 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 	const [{ count: totalLinks }] = await db.select({ count: count() }).from(discordLinks);
 
 	const discordEnrolmentEnabled =
-		!!siteSettings?.discordEnrolmentEnabled && siteSettings.discordEnrolmentLimit > totalLinks;
+        !!siteSettings?.discordEnrolmentEnabled && siteSettings.discordEnrolmentLimit > totalLinks;
+    const discordWidgetEnabled = !!siteSettings?.discordWidgetEnabled;
 
 	const discordErrorCode = url.searchParams.get('discordError');
 	const discordLinkError = discordErrorCode
@@ -273,7 +274,8 @@ export const load = (async ({ locals, depends, isDataRequest, url, route, setHea
 							allowDiscordUsernameSearching: locals.nintendoAccount.allowDiscordUsernameSearching
 						}
 					},
-		discordEnrolmentEnabled,
+        discordEnrolmentEnabled,
+		discordWidgetEnabled,
 		systemBotCapacityAvailable,
 		discordLinkError
 	};

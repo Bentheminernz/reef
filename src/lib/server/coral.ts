@@ -5,7 +5,7 @@ import CoralApi, {
 	type CoralAuthData,
 	type Friends_4,
 	type NintendoAccountUserCoral,
-    type UserPlayLog
+	type UserPlayLog
 } from '@benlawrencenz/nxapi/coral';
 import { ErrorResponse } from '@benlawrencenz/nxapi';
 import { db } from '$lib/server/db';
@@ -14,7 +14,7 @@ import {
 	gameWebServiceTokens,
 	nintendoAccount,
 	systemBotUser,
-    userPlayLog
+	userPlayLog
 } from '$lib/server/db/schema';
 import { logDataAccess } from '$lib/server/dataAccess';
 import type { GameService } from '$lib/types/game-services';
@@ -390,42 +390,42 @@ export function getCoralShowPlayLog(
 	account: NintendoAccount,
 	coral: CoralApi
 ): ReturnType<CoralApi['getPlayLog']> {
-    return cached(selfPlayLog, account.id, USER_PLAY_ACTIVITY_TTL, async () => {
-        // todo: i need to come back and check this but the user shouldn't be able to access this without having coral auth, so force unwrapping should be fine?
-        const log = await coral.getPlayLog(account.nsaId!);
-        void syncPlayLog(account.id, log).catch(() => undefined);
-        return log;
-    });
+	return cached(selfPlayLog, account.id, USER_PLAY_ACTIVITY_TTL, async () => {
+		// todo: i need to come back and check this but the user shouldn't be able to access this without having coral auth, so force unwrapping should be fine?
+		const log = await coral.getPlayLog(account.nsaId!);
+		void syncPlayLog(account.id, log).catch(() => undefined);
+		return log;
+	});
 }
 
-async function syncPlayLog(accountId: string, log: UserPlayLog): Promise<void> {
-    const rows = log
-        .map((game) => {
-            const titleId = getTitleIdFromEcUrl(game.shopUri);
+export async function syncPlayLog(accountId: string, log: UserPlayLog): Promise<void> {
+	const rows = log
+		.map((game) => {
+			const titleId = getTitleIdFromEcUrl(game.shopUri);
 
-            if (titleId === null) {
-                return null;
-            }
+			if (titleId === null) {
+				return null;
+			}
 
-            return {
-                nintendoAccountId: accountId,
-                titleId,
-                name: game.name,
-                imageUrl: game.imageUri,
-                firstPlayedAt: new Date(game.firstPlayedAt * 1000),
-                totalPlayTime: game.totalPlayTime
-            };
-        })
-        .filter((row): row is NonNullable<typeof row> => row != null);
+			return {
+				nintendoAccountId: accountId,
+				titleId,
+				name: game.name,
+				imageUrl: game.imageUri,
+				firstPlayedAt: new Date(game.firstPlayedAt * 1000),
+				totalPlayTime: game.totalPlayTime
+			};
+		})
+		.filter((row): row is NonNullable<typeof row> => row != null);
 
-    if (rows.length === 0) {
-        return
-    }
+	if (rows.length === 0) {
+		return;
+	}
 
-    await db
-        .insert(userPlayLog)
-        .values(rows)
-        .onConflictDoUpdate({
+	await db
+		.insert(userPlayLog)
+		.values(rows)
+		.onConflictDoUpdate({
 			target: [userPlayLog.nintendoAccountId, userPlayLog.titleId],
 			set: {
 				name: sql`excluded.name`,

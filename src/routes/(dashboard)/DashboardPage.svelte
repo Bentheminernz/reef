@@ -450,6 +450,7 @@
 				adminSettings={data.adminSettings}
 				userPermissions={data.userPermissions}
 				discordEnrolmentsEnabled={data.discordEnrolmentEnabled}
+				discordWidgetEnabled={data.discordWidgetEnabled}
 				systemBotCapacityAvailable={data.systemBotCapacityAvailable}
 				discordLinkError={data.discordLinkError}
 			/>

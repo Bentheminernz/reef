@@ -211,6 +211,13 @@
       "when": 1798784172204,
       "tag": "0029_simple_alex_power",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798790654778,
+      "tag": "0030_curvy_proemial_gods",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,7 @@
 		discordInviteLink = 'https://discord.gg/bmCyVeF6Vw',
 		userPermissions,
 		discordEnrolmentsEnabled,
+		discordWidgetEnabled,
 		systemBotCapacityAvailable,
 		discordLinkError = null
 	}: {
@@ -50,6 +51,7 @@
 		discordInviteLink?: string;
 		userPermissions?: UserPermissionsSummary | null;
 		discordEnrolmentsEnabled: boolean;
+		discordWidgetEnabled: boolean;
 		systemBotCapacityAvailable?: boolean;
 		discordLinkError?: string | null;
 	} = $props();
@@ -81,6 +83,7 @@
 			{visibleSystemBotInfo}
 			{userPermissions}
 			{discordEnrolmentsEnabled}
+			{discordWidgetEnabled}
 			{systemBotCapacityAvailable}
 			{discordLinkError}
 		/>

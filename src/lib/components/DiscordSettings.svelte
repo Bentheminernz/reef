@@ -30,6 +30,7 @@
 		visibleSystemBotInfo,
 		userPermissions,
 		discordEnrolmentsEnabled,
+		discordWidgetEnabled,
 		systemBotCapacityAvailable = true,
 		discordLinkError = null
 	}: {
@@ -41,6 +42,7 @@
 		visibleSystemBotInfo?: VisibleSystemBotInfo | null;
 		userPermissions?: UserPermissionsSummary | null;
 		discordEnrolmentsEnabled: boolean;
+		discordWidgetEnabled: boolean;
 		systemBotCapacityAvailable?: boolean;
 		discordLinkError?: string | null;
 	} = $props();
@@ -454,24 +456,26 @@
 				</label>
 			</form>
 
-			<div class="border-t border-base-300"></div>
+			{#if discordWidgetEnabled}
+    			<div class="border-t border-base-300"></div>
 
-			<div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-				<span class="min-w-0 flex-1">
-					<span class="block font-semibold">Widget games</span>
-					<span class="mt-0.5 block text-sm opacity-65">
-						Choose up to 4 games to show in your Discord widget.
-					</span>
-				</span>
+    			<div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+    				<span class="min-w-0 flex-1">
+    					<span class="block font-semibold">Widget games</span>
+    					<span class="mt-0.5 block text-sm opacity-65">
+    						Choose up to 4 games to show in your Discord widget.
+    					</span>
+    				</span>
 
-				<button
-					class="btn w-full btn-outline btn-sm sm:w-auto"
-					type="button"
-					onclick={() => (widgetConfigOpen = true)}
-				>
-					Configure
-				</button>
-			</div>
+    				<button
+    					class="btn w-full btn-outline btn-sm sm:w-auto"
+    					type="button"
+    					onclick={() => (widgetConfigOpen = true)}
+    				>
+    					Configure
+    				</button>
+    			</div>
+			{/if}
 
 			<div class="border-t border-base-300"></div>
 

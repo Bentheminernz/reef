@@ -1,0 +1,1 @@
+ALTER TABLE `site_settings` ADD `discord_widget_enabled` integer DEFAULT true NOT NULL;
